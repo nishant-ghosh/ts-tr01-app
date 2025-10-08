@@ -1,0 +1,13 @@
+name: TROPIC01 Application Configuration Object
+start_addr: 0x00000000
+end_addr:   0x000001FF
+regions:
+  - name: Application Configuration Object
+    short_name: CO
+    start_addr: 0x00000000
+    end_addr:   0x000001FF
+    reg_map:    tropic01_application_co.rdl
+
+
+
+

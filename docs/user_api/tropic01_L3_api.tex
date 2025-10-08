@@ -1,0 +1,1600 @@
+% GENERATED ON 2025-06-18 11:21:52.491129
+% BY API_GENERATOR VERSION 1.7
+% INPUT FILE: 4606A9EA5758DC3773E719F213A4414BF07200AC73BFF10208F89571849DD341
+%
+% Copyright 2024 TropicSquare
+% SPDX-License-Identifier: Apache-2.0
+\colorlet{lightgray}{gray!70}
+\colorlet{verylightgray}{gray!30}
+\newcolumntype{Y}{>{\hsize=0.5\hsize}X}
+\newcolumntype{Z}{>{\hsize=1.5\hsize}X}
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Ping } \\\hline
+
+    \textbf{Description} & A dummy command to check the Secure Channel Session communication. \\\hline
+
+    \textbf{API function name} & ping \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+        0x01 - 0x1001\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+        0 - 4096 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{DATA_IN}} \\\hline
+                                \textbf{Description} & The input data \\\hline
+
+                        \textbf{Size} & 
+        0 - 4096 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+        0x01 - 0x1001\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+        0 - 4096 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{DATA_OUT}} \\\hline
+                                \textbf{Description} & The output data (loopback of the \TsApiCmdFld{DATA_IN} field). \\\hline
+
+                        \textbf{Size} & 
+        0 - 4096 \\\hline
+
+
+    \caption{Ping syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Pairing_Key_Write } \\\hline
+
+    \textbf{Description} & Command to write the X25519 public key to a Pairing Key slot. \\\hline
+
+    \textbf{API function name} & pairing_key_write \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x24\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x10\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                35 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The Pairing Key slot. Valid values are 0 - 3. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+                                \textbf{Possible values} & $\bullet$ \textbf{PAIRING_KEY_SLOT_0} (0x00): Corresponds to $S_{H0Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_1} (0x01): Corresponds to $S_{H1Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_2} (0x02): Corresponds to $S_{H2Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_3} (0x03): Corresponds to $S_{H3Pub}$. \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{S_HIPUB}} \\\hline
+                                \textbf{Description} & The X25519 public key to be written in the Pairing Key slot specified in the SLOT field. \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{Pairing_Key_Write syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Pairing_Key_Read } \\\hline
+
+    \textbf{Description} & Command to read the X25519 public key from a Pairing Key slot. \\\hline
+
+    \textbf{API function name} & pairing_key_read \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x11\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The Pairing Key slot. Valid values are 0 - 3. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+                                \textbf{Possible values} & $\bullet$ \textbf{PAIRING_KEY_SLOT_0} (0x00): Corresponds to $S_{H0Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_1} (0x01): Corresponds to $S_{H1Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_2} (0x02): Corresponds to $S_{H2Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_3} (0x03): Corresponds to $S_{H3Pub}$. \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x24\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{PAIRING_KEY_EMPTY} (0x15): The Pairing key slot is in "Blank" state. A Pairing Key has not been written to it yet.\newline $\bullet$ \textbf{PAIRING_KEY_INVALID} (0x16): The Pairing key slot is in "Invalidated" state. The Pairing key has been invalidated. \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                35 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                3 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{S_HIPUB}} \\\hline
+                                \textbf{Description} & The X25519 public key to be written in the Pairing Key slot specified in the SLOT field. \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+    \caption{Pairing_Key_Read syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Pairing_Key_Invalidate } \\\hline
+
+    \textbf{Description} & Command to invalidate the X25519 public key in a Pairing Key slot. \\\hline
+
+    \textbf{API function name} & pairing_key_invalidate \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x12\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The Pairing Key slot. Valid values are 0 - 3. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+                                \textbf{Possible values} & $\bullet$ \textbf{PAIRING_KEY_SLOT_0} (0x00): Corresponds to $S_{H0Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_1} (0x01): Corresponds to $S_{H1Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_2} (0x02): Corresponds to $S_{H2Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_3} (0x03): Corresponds to $S_{H3Pub}$. \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{Pairing_Key_Invalidate syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ R_Config_Write } \\\hline
+
+    \textbf{Description} & Command to write a single CO to R-Config. \\\hline
+
+    \textbf{API function name} & r_config_write \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x08\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x20\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                7 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{ADDRESS}} \\\hline
+                                \textbf{Description} & The CO address offset for TROPIC01 to compute the actual CO address. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{VALUE}} \\\hline
+                                \textbf{Description} & The CO value to write in the computed address. \\\hline
+
+                        \textbf{Size} & 
+                4 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{R_Config_Write syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ R_Config_Read } \\\hline
+
+    \textbf{Description} & Command to read a single CO from R-Config. \\\hline
+
+    \textbf{API function name} & r_config_read \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x21\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{ADDRESS}} \\\hline
+                                \textbf{Description} & The CO address offset for TROPIC01 to compute the actual CO address. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x08\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                7 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                3 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{VALUE}} \\\hline
+                                \textbf{Description} & The CO value TROPIC01 read from the computed address. \\\hline
+
+                        \textbf{Size} & 
+                4 \\\hline
+
+
+    \caption{R_Config_Read syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ R_Config_Erase } \\\hline
+
+    \textbf{Description} & Command to erase the whole R-Config (convert the bits of all CO to 1). \\\hline
+
+    \textbf{API function name} & r_config_erase \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x22\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{R_Config_Erase syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ I_Config_Write } \\\hline
+
+    \textbf{Description} & Command to write a single bit of CO (from I-Config) from 1 to 0. \\\hline
+
+    \textbf{API function name} & i_config_write \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x04\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x30\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                3 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{ADDRESS}} \\\hline
+                                \textbf{Description} & The CO address offset for TROPIC01 to compute the actual CO address. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{BIT_INDEX}} \\\hline
+                                \textbf{Description} & The bit to write from 1 to 0. Valid values are 0-31. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{I_Config_Write syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ I_Config_Read } \\\hline
+
+    \textbf{Description} & Command to read a single CO from I-Config. \\\hline
+
+    \textbf{API function name} & i_config_read \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x31\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{ADDRESS}} \\\hline
+                                \textbf{Description} & The CO address offset for TROPIC01 to compute the actual CO address. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x08\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                7 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                3 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{VALUE}} \\\hline
+                                \textbf{Description} & The CO value TROPIC01 read from the computed address. \\\hline
+
+                        \textbf{Size} & 
+                4 \\\hline
+
+
+    \caption{I_Config_Read syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ R_Mem_Data_Write } \\\hline
+
+    \textbf{Description} & Command to write general purpose data in a slot from the User Data partition in R-Memory. \\\hline
+
+    \textbf{API function name} & r_mem_data_write \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+        0x05 - 0x1c0\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x40\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+        4 - 447 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{UDATA_SLOT}} \\\hline
+                                \textbf{Description} & The slot of the User Data partition. Valid values are 0 - 511. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{DATA}} \\\hline
+                                \textbf{Description} & The data stream to be written in the slot specified in the UDATA_SLOT L3 field. \\\hline
+
+                        \textbf{Size} & 
+        1 - 444 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{WRITE_FAIL} (0x10): The slot is already written in. \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{R_Mem_Data_Write syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ R_Mem_Data_Read } \\\hline
+
+    \textbf{Description} & Command to read the general purpose data from a slot of the User Data partition in R-Memory. \\\hline
+
+    \textbf{API function name} & r_mem_data_read \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x41\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{UDATA_SLOT}} \\\hline
+                                \textbf{Description} & The slot of the User Data partition. Valid values are 0 - 511. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+        0x04 - 0x1c0\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+        3 - 447 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                3 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{DATA}} \\\hline
+                                \textbf{Description} & The data stream read from the slot specified in the UDATA_SLOT L3 field. \\\hline
+
+                        \textbf{Size} & 
+        0 - 444 \\\hline
+
+
+    \caption{R_Mem_Data_Read syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ R_Mem_Data_Erase } \\\hline
+
+    \textbf{Description} & Command to erase a slot from the User Data partition in R-Memory. \\\hline
+
+    \textbf{API function name} & r_mem_data_erase \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x42\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{UDATA_SLOT}} \\\hline
+                                \textbf{Description} & The slot of the User Data partition. Valid values are 0 - 511. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{R_Mem_Data_Erase syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Random_Value_Get } \\\hline
+
+    \textbf{Description} & Command to get random numbers generated by TRNG2. \\\hline
+
+    \textbf{API function name} & random_value_get \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x02\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x50\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                1 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{N_BYTES}} \\\hline
+                                \textbf{Description} & The number of random bytes to get. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+        0x04 - 0x103\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+        3 - 258 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                3 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{RANDOM_DATA}} \\\hline
+                                \textbf{Description} & The random data from TRNG2 in the number of bytes specified in the \TsApiCmdFld{N_BYTES} field. \\\hline
+
+                        \textbf{Size} & 
+        0 - 255 \\\hline
+
+
+    \caption{Random_Value_Get syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ ECC_Key_Generate } \\\hline
+
+    \textbf{Description} & Command to generate an ECC Key and store the key in a slot from the ECC Keys partition in R-Memory. \\\hline
+
+    \textbf{API function name} & ecc_key_generate \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x04\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x60\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                3 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The slot to write the generated key. Valid values are 0 - 31. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{CURVE}} \\\hline
+                                \textbf{Description} & The Elliptic Curve the key is generated from. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+
+                                \textbf{Possible values} & $\bullet$ \textbf{P256} (0x01): P256 Curve - 64-byte long public key.\newline $\bullet$ \textbf{ED25519} (0x02): Ed25519 Curve - 32-byte long public key. \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{ECC_Key_Generate syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ ECC_Key_Store } \\\hline
+
+    \textbf{Description} & Command to store an ECC Key in a slot from the ECC Keys partition in R-Memory. \\\hline
+
+    \textbf{API function name} & ecc_key_store \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x30\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x61\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                47 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The slot to write the \TsApiCmdFld{K} field. Valid values are 0 - 31. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{CURVE}} \\\hline
+                                \textbf{Description} & The Elliptic Curve the key is generated from. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+
+                                \textbf{Possible values} & $\bullet$ \textbf{P256} (0x01): P256 Curve - 64-byte long public key.\newline $\bullet$ \textbf{ED25519} (0x02): Ed25519 Curve - 32-byte long public key. \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                12 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{K}} \\\hline
+                                \textbf{Description} & The ECC Key to store. The key must be a member of the field given by the curve specified in the \TsApiCmdFld{CURVE} field. \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{ECC_Key_Store syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ ECC_Key_Read } \\\hline
+
+    \textbf{Description} & Command to read the public ECC Key from a slot of the ECC Keys partition in R-Memory. \\\hline
+
+    \textbf{API function name} & ecc_key_read \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x62\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The slot to read the public ECC Key from. Valid values are 0 - 31. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+        0x30 - 0x50\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in the requested slot does not exist. \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+        47 - 79 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{CURVE}} \\\hline
+                                \textbf{Description} & The type of Elliptic Curve public key returned. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+
+                                \textbf{Possible values} & $\bullet$ \textbf{P256} (0x01): P256 Curve - 64-byte long public key.\newline $\bullet$ \textbf{ED25519} (0x02): Ed25519 Curve - 32-byte long public key. \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{ORIGIN}} \\\hline
+                                \textbf{Description} & The origin of the key. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+
+                                \textbf{Possible values} & $\bullet$ \textbf{ECC_Key_Generate} (0x01): The key is from key generation on the device.\newline $\bullet$ \textbf{ECC_Key_Store} (0x02): The key is from key storage in the device. \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                13 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PUB_KEY}} \\\hline
+                                \textbf{Description} & The public key from the ECC Key slot as specified in the \TsApiCmdFld{SLOT} field. \\\hline
+
+                        \textbf{Size} & 
+        32 - 64 \\\hline
+
+
+    \caption{ECC_Key_Read syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ ECC_Key_Erase } \\\hline
+
+    \textbf{Description} & Command to erase an ECC Key from a slot in the ECC Keys partition in R-Memory. \\\hline
+
+    \textbf{API function name} & ecc_key_erase \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x63\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The slot to erase. Valid values are 0 - 31. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{ECC_Key_Erase syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ ECDSA_Sign } \\\hline
+
+    \textbf{Description} & Command to sign a message hash with an ECDSA algorithm. \\\hline
+
+    \textbf{API function name} & ecdsa_sign \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x30\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x70\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                47 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The slot (from the ECC Keys partition in R-Memory) to read the key for ECDSA signing. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                13 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{MSG_HASH}} \\\hline
+                                \textbf{Description} & The hash of the message to sign (max size of 32 bytes). \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x50\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in the requested slot does not exist, or is invalid. \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                79 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                15 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{R}} \\\hline
+                                \textbf{Description} & ECDSA signature - The R part \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{S}} \\\hline
+                                \textbf{Description} & ECDSA signature - The S part \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+    \caption{ECDSA_Sign syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ EDDSA_Sign } \\\hline
+
+    \textbf{Description} & Command to sign a message with an EdDSA algorithm. \\\hline
+
+    \textbf{API function name} & eddsa_sign \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+        0x10 - 0x1010\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x71\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+        15 - 4111 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The slot (from the ECC Keys partition in R-Memory) to read the key for EdDSA signing. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                13 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{MSG}} \\\hline
+                                \textbf{Description} & The message to sign (max size of 4096 bytes). \\\hline
+
+                        \textbf{Size} & 
+        0 - 4096 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x50\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in the requested slot does not exist, or is invalid. \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                79 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                15 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{R}} \\\hline
+                                \textbf{Description} & EdDSA signature - The R part \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{S}} \\\hline
+                                \textbf{Description} & EdDSA signature - The S part \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+    \caption{EDDSA_Sign syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ MCounter_Init } \\\hline
+
+    \textbf{Description} & Command to initialize the Monotonic Counter. \\\hline
+
+    \textbf{API function name} & mcounter_init \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x08\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x80\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                7 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{MCOUNTER_INDEX}} \\\hline
+                                \textbf{Description} & The index of the Monotonic Counter to initialize. Valid values are 0 - 15. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{MCOUNTER_VAL}} \\\hline
+                                \textbf{Description} & The initialization value of the Monotonic Counter. \\\hline
+
+                        \textbf{Size} & 
+                4 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{MCounter_Init syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ MCounter_Update } \\\hline
+
+    \textbf{Description} & Command to update the Monotonic Counter (decrement by 1). \\\hline
+
+    \textbf{API function name} & mcounter_update \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x81\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{MCOUNTER_INDEX}} \\\hline
+                                \textbf{Description} & The index of the Monotonic Counter to update. Valid values are 0 - 15. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x01\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{UPDATE_ERR} (0x13): Failure to update the specified Monotonic Counter. The Monotonic Counter is already at 0.\newline $\bullet$ \textbf{COUNTER_INVALID} (0x14): The Monotonic Counter detects an attack and is locked. The counter must be reinitialized. \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+
+    \caption{MCounter_Update syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ MCounter_Get } \\\hline
+
+    \textbf{Description} & Command to get the value of the Monotonic Counter. \\\hline
+
+    \textbf{API function name} & mcounter_get \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x03\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x82\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{MCOUNTER_INDEX}} \\\hline
+                                \textbf{Description} & The index of the Monotonic Counter to get the value of. Valid index values are 0 - 15. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x08\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{COUNTER_INVALID} (0x14): The Monotonic Counter detects an attack and is locked. The counter must be reinitialized. \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                7 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                3 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{MCOUNTER_VAL}} \\\hline
+                                \textbf{Description} & The value of the Monotonic Counter specified by the \TsApiCmdFld{MCOUNTER_INDEX} field. \\\hline
+
+                        \textbf{Size} & 
+                4 \\\hline
+
+
+    \caption{MCounter_Get syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ MAC_And_Destroy } \\\hline
+
+    \textbf{Description} & Command to execute the MAC-and-Destroy sequence. \\\hline
+
+    \textbf{API function name} & mac_and_destroy \\\hline\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Command}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_SIZE} & \color{white}
+                0x24\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_ID} & \color{white}0x90\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{CMD_DATA} & \color{white} (length: 
+                35 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{SLOT}} \\\hline
+                                \textbf{Description} & The slot (from the MAC-and-Destroy data partition in R-Memory) to execute the MAC_And_Destroy sequence. Valid values are 0 - 127. \\\hline
+
+                        \textbf{Size} & 
+                2 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                1 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{DATA_IN}} \\\hline
+                                \textbf{Description} & The data input for the MAC-and-Destroy sequence. \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+
+        \rowcolor{TropicBlue!70}
+                \multicolumn{2}{|l|}{\color{white}\textbf{Result}} \\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_SIZE} & \color{white}
+                0x24\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+
+        \rowcolor{lightgray}
+                \color{white}\textbf{RES_DATA} & \color{white} (length: 
+                35 byte(s)) \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{PADDING}} \\\hline
+                                \textbf{Description} & The padding by dummy data. \\\hline
+
+                        \textbf{Size} & 
+                3 \\\hline
+                        \rowcolor{verylightgray}
+                        \multicolumn{2}{|l|}{\textbf{DATA_OUT}} \\\hline
+                                \textbf{Description} & The data output from the MAC-and-Destroy sequence. \\\hline
+
+                        \textbf{Size} & 
+                32 \\\hline
+
+
+    \caption{MAC_And_Destroy syntax}
+\end{xltabular}
+\pagebreak

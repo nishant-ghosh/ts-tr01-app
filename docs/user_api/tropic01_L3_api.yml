@@ -1,0 +1,587 @@
+version: 1.0.0
+commands:
+
+  #################################################################################################
+  - name: Ping
+  #################################################################################################
+    description: Ping
+    description_long: A dummy command to check the Secure Channel Session communication.
+    message_id: 0x01
+    function:
+        input:
+          - &_ping_data
+            name: DATA_IN
+            description: Data in
+            description_long: The input data
+            type: u8
+            min_size: 0
+            max_size: 4096
+        output:
+          - <<: *_ping_data
+            name: DATA_OUT
+            description: Data out
+            description_long: The output data (loopback of the DATA_IN L3 Field).
+
+  #################################################################################################
+  - name: Pairing_Key_Write
+  #################################################################################################
+    description: Write Pairing key slot
+    description_long: Command to write the X25519 public key to a Pairing Key slot.
+    message_id: 0x10
+    function:
+        input:
+          - &_pairing_key_slot_field
+            name: SLOT
+            description: Slot to write in
+            description_long: The Pairing Key slot. Valid values are 0 - 3.
+            type: u16
+            size: 1
+            choices:
+              - name: PAIRING_KEY_SLOT_0
+                value: 0x0
+                description: Corresponds to $S_{H0Pub}$.
+              - name: PAIRING_KEY_SLOT_1
+                value: 0x1
+                description: Corresponds to $S_{H1Pub}$.
+              - name: PAIRING_KEY_SLOT_2
+                value: 0x2
+                description: Corresponds to $S_{H2Pub}$.
+              - name: PAIRING_KEY_SLOT_3
+                value: 0x3
+                description: Corresponds to $S_{H3Pub}$.
+
+          - &_padding_field
+            name: PADDING
+            description: Padding
+            description_long: |
+              The padding by dummy data.
+            type: u8
+            size: 1
+
+          - &_pairing_key_s_hipub_field
+            name: S_HIPUB
+            description: Public Key
+            description_long: The X25519 public key to be written in the Pairing Key slot specified in the SLOT field.
+            type: u8
+            size: 32
+
+        output: []
+
+  #################################################################################################
+  - name: Pairing_Key_Read
+  #################################################################################################
+    description: Read Pairing key slot
+    description_long: Command to read the X25519 public key from a Pairing Key slot.
+    message_id: 0x11
+    result:
+      choices:
+        - name: PAIRING_KEY_EMPTY
+          value: 0x15
+          description: The Pairing key slot is in "Blank" state. A Pairing Key has not been written to it yet.
+        - name: PAIRING_KEY_INVALID
+          value: 0x16
+          description: The Pairing key slot is in "Invalidated" state. The Pairing key has been invalidated.
+    function:
+        input:
+          - <<: *_pairing_key_slot_field
+            description: Slot to Read
+        output:
+          - <<: *_padding_field
+            size: 3
+          - *_pairing_key_s_hipub_field
+
+  #################################################################################################
+  - name: Pairing_Key_Invalidate
+  #################################################################################################
+    description: Invalidate Pairing Key in a slot
+    description_long: Command to invalidate the X25519 public key in a Pairing Key slot.
+    message_id: 0x12
+    function:
+        input:
+          - <<: *_pairing_key_slot_field
+            description: Slot to Invalidate
+        output: []
+
+  #################################################################################################
+  - name: R_Config_Write
+  #################################################################################################
+    description: Write R-Config
+    description_long: Command to write a single CO to R-Config.
+    message_id: 0x20
+    function:
+        input:
+          - &_config_address_field
+            name: ADDRESS
+            description: Configuration object address
+            description_long: The CO address offset for TROPIC01 to compute the actual CO address.
+            type: u16
+            size: 1
+
+          - <<: *_padding_field
+            size: 1
+
+          - &_config_value_field
+            name: VALUE
+            description: Configuration object value
+            description_long: The CO value to write in the computed address.
+            type: u32
+            size: 1
+        output: []
+
+  #################################################################################################
+  - name: R_Config_Read
+  #################################################################################################
+    description: Read R-Config
+    description_long: Command to read a single CO from R-Config.
+    message_id: 0x21
+    function:
+        input:
+          - <<: *_config_address_field
+            description_long: The CO address offset for TROPIC01 to compute the actual CO address.
+        output:
+          - <<: *_padding_field
+            size: 3
+          - <<: *_config_value_field
+            description_long: The CO value TROPIC01 read from the computed address.
+
+  #################################################################################################
+  - name: R_Config_Erase
+  #################################################################################################
+    description: Erase R-Config
+    description_long: Command to erase the whole R-Config (convert the bits of all CO to 1).
+    message_id: 0x22
+    function:
+        input: []
+        output: []
+
+  #################################################################################################
+  - name: I_Config_Write
+  #################################################################################################
+    description: Write I-Config
+    description_long: Command to write a single bit of CO (from I-Config) from 1 to 0.
+    message_id: 0x30
+    function:
+        input:
+          - *_config_address_field
+          - name: BIT_INDEX
+            description: Bit to write.
+            description_long: The bit to write from 1 to 0. Valid values are 0-31.
+            type: u8
+            size: 1
+        output: []
+
+  #################################################################################################
+  - name: I_Config_Read
+  #################################################################################################
+    description: Read I-Config
+    description_long: Command to read a single CO from I-Config.
+    message_id: 0x31
+    function:
+        input:
+          - <<: *_config_address_field
+            description_long: The CO address offset for TROPIC01 to compute the actual CO address.
+        output:
+          - <<: *_padding_field
+            size: 3
+          - <<: *_config_value_field
+            description_long: The CO value TROPIC01 read from the computed address.
+
+  #################################################################################################
+  - name: R_Mem_Data_Write
+  #################################################################################################
+    description: Write User data
+    description_long: Command to write general purpose data in a slot from the User Data partition in R-Memory.
+    message_id: 0x40
+    result:
+      choices:
+        - name: WRITE_FAIL
+          value: 0x10
+          description: The slot is already written in.
+    function:
+        input:
+          - &_r_mem_data_udata_slot_field
+            name: UDATA_SLOT
+            description: Slot to write
+            description_long: The slot of the User Data partition. Valid values are 0 - 511.
+            type: u16
+            size: 1
+
+          - <<: *_padding_field
+            size: 1
+
+          - &_r_mem_data_data_field
+            name: DATA
+            description: Data to write
+            description_long: The data stream to be written in the slot specified in the UDATA_SLOT L3 field.
+            type: u8
+            min_size: 1
+            max_size: 444
+        output: []
+
+  #################################################################################################
+  - name: R_Mem_Data_Read
+  #################################################################################################
+    description: Read User data
+    description_long: Command to read the general purpose data from a slot of the User Data partition in R-Memory.
+    message_id: 0x41
+    function:
+        input:
+          - <<: *_r_mem_data_udata_slot_field
+            description: Slot to read
+
+        output:
+          - <<: *_padding_field
+            size: 3
+          - <<: *_r_mem_data_data_field
+            description: Data to read
+            description_long: The data stream read from the slot specified in the UDATA_SLOT L3 field.
+            min_size: 0
+
+  #################################################################################################
+  - name: R_Mem_Data_Erase
+  #################################################################################################
+    description: Erase User data
+    description_long: Command to erase a slot from the User Data partition in R-Memory.
+    message_id: 0x42
+    function:
+        input:
+          - <<: *_r_mem_data_udata_slot_field
+            description: Slot to erase
+        output: []
+
+  #################################################################################################
+  - name: Random_Value_Get
+  #################################################################################################
+    description: Get random numbers
+    description_long: Command to get random numbers generated by TRNG2.
+    message_id: 0x50
+    function:
+        input:
+          - name: N_BYTES
+            description: Number of bytes to get.
+            description_long: The number of random bytes to get.
+            type: u8
+            size: 1
+        output:
+          - <<: *_padding_field
+            size: 3
+          - name: RANDOM_DATA
+            description: Random data
+            description_long: The random data from TRNG2 in the number of bytes specified in the N_BYTES L3 Field.
+            type: u8
+            min_size: 0
+            max_size: 255
+
+  #################################################################################################
+  - name: ECC_Key_Generate
+  #################################################################################################
+    description: Generate ECC Key
+    description_long: Command to generate an ECC Key and store the key in a slot from the ECC Keys partition in R-Memory.
+    message_id: 0x60
+    function:
+        input:
+          - &_ecc_key_slot_field
+            name: SLOT
+            description: ECC Key slot
+            description_long: |
+              The slot to write the generated key. Valid values are 0 - 31.
+            type: u16
+            size: 1
+
+          - &_ecc_key_curve_field
+            name: CURVE
+            description: Elliptic Curve
+            description_long: The Elliptic Curve the key is generated from.
+            choices:
+                - name: P256
+                  value: 0x1
+                  description: P256 Curve - 64-byte long public key.
+
+                - name: ED25519
+                  value: 0x2
+                  description: Ed25519 Curve - 32-byte long public key.
+            type: u8
+            size: 1
+
+        output: []
+
+  #################################################################################################
+  - name: ECC_Key_Store
+  #################################################################################################
+    description: Store ECC Key
+    description_long: Command to store an ECC Key in a slot from the ECC Keys partition in R-Memory.
+    message_id: 0x61
+    function:
+        input:
+          - <<: *_ecc_key_slot_field
+            description_long: |
+              The slot to write the K L3 Field. Valid values are 0 - 31.
+
+          - <<: *_ecc_key_curve_field
+            description: The type of Elliptic Curve the K L3 Field belongs to.
+
+          - <<: *_padding_field
+            size: 12
+
+          - name: K
+            description: Key to store
+            description_long: |
+              The ECC Key to store. The key must be a member of the field given by the curve specified in the CURVE L3 Field.
+            type: u8
+            size: 32
+
+        output: []
+
+
+  #################################################################################################
+  - name: ECC_Key_Read
+  #################################################################################################
+    description: Read Public part of ECC Key
+    description_long: Command to read the public ECC Key from a slot of the ECC Keys partition in R-Memory.
+    message_id: 0x62
+    result:
+      choices:
+        - name: INVALID_KEY
+          value: 0x12
+          description: The key in the requested slot does not exist.
+    function:
+        input:
+          - <<: *_ecc_key_slot_field
+            description_long: |
+              The slot to read the public ECC Key from. Valid values are 0 - 31.
+
+        output:
+          - <<: *_ecc_key_curve_field
+            description_long: The type of Elliptic Curve public key returned.
+
+          - description_long: The origin of the key.
+            description: Origin of the key.
+            size : 1
+            name : ORIGIN
+            type: u8
+            choices:
+              - name: ECC_Key_Generate
+                value: 0x1
+                description: The key is from key generation on the device.
+
+              - name: ECC_Key_Store
+                value: 0x2
+                description: The key is from key storage in the device.
+
+          - <<: *_padding_field
+            size: 13
+
+          - name: PUB_KEY
+            description: Public Key
+            description_long: |
+              The public key from the ECC Key slot as specified in the SLOT L3 Field.
+            type: u8
+            min_size: 32
+            max_size: 64
+
+
+  #################################################################################################
+  - name: ECC_Key_Erase
+  #################################################################################################
+    description: Erase ECC Key slot
+    description_long: Command to erase an ECC Key from a slot in the ECC Keys partition in R-Memory.
+    message_id: 0x63
+    function:
+        name: ts_cmd_ecc_key_erase
+        input:
+          - <<: *_ecc_key_slot_field
+            description_long: |
+              The slot to erase. Valid values are 0 - 31.
+
+        output: []
+
+
+  #################################################################################################
+  - name: ECDSA_Sign
+  #################################################################################################
+    description: ECDSA Sign
+    description_long: Command to sign a message hash with an ECDSA algorithm.
+    message_id: 0x70
+    result: &_sign_result
+      choices:
+        - name: INVALID_KEY
+          value: 0x12
+          description: The key in the requested slot does not exist, or is invalid.
+    function:
+        input:
+          - <<: *_ecc_key_slot_field
+            description_long: |
+              The slot (from the ECC Keys partition in R-Memory) to read the key for ECDSA signing.
+
+          - <<: *_padding_field
+            size: 13
+
+          - name: MSG_HASH
+            description: Hash of the Message to sign.
+            description_long: |
+              The hash of the message to sign (max size of 32 bytes).
+            type: u8
+            size: 32
+
+        output:
+          - <<: *_padding_field
+            size: 15
+
+          - &_sign_r_field
+            name: R
+            description: ECDSA Signature - R part
+            description_long: |
+              ECDSA signature - The R part
+            type: u8
+            size: 32
+
+          - &_sign_s_field
+            name: S
+            description: ECDSA Signature - S part
+            description_long: |
+              ECDSA signature - The S part
+            type: u8
+            size: 32
+
+  #################################################################################################
+  - name: EDDSA_Sign
+  #################################################################################################
+    description: EDDSA Sign
+    description_long: Command to sign a message with an EdDSA algorithm.
+    message_id: 0x71
+    result: *_sign_result
+    function:
+        input:
+          - <<: *_ecc_key_slot_field
+            description_long: |
+              The slot (from the ECC Keys partition in R-Memory) to read the key for EdDSA signing.
+
+          - <<: *_padding_field
+            size: 13
+
+          - name: MSG
+            description: Message to sign.
+            description_long: |
+              The message to sign (max size of 4096 bytes).
+            type: u8
+            min_size: 0
+            max_size: 4096
+
+        output:
+          - <<: *_padding_field
+            size: 15
+
+          - <<: *_sign_r_field
+            description: EDDSA Signature - R part
+            description_long: |
+              EdDSA signature - The R part
+
+          - <<: *_sign_s_field
+            description: EDDSA Signature - S part
+            description_long: |
+              EdDSA signature - The S part
+
+  #################################################################################################
+  - name: MCounter_Init
+  #################################################################################################
+    description: Monotonic Counter init
+    description_long: Command to initialize the Monotonic Counter.
+    message_id: 0x80
+    function:
+        input:
+          - &_mcounter_index_field
+            name: MCOUNTER_INDEX
+            description: Index of Monotonic Counter
+            description_long: |
+              The index of the Monotonic Counter to initialize. Valid values are 0 - 15.
+            type: u16
+            size: 1
+
+          - <<: *_padding_field
+            size: 1
+
+          - &_mcounter_val_field
+            name: MCOUNTER_VAL
+            description: Initialization value.
+            description_long: |
+              The initialization value of the Monotonic Counter.
+            type: u32
+            size: 1
+        output: []
+
+  #################################################################################################
+  - name: MCounter_Update
+  #################################################################################################
+    description: Monotonic Counter update
+    description_long: Command to update the Monotonic Counter (decrement by 1).
+    message_id: 0x81
+    result:
+      choices:
+        - name: UPDATE_ERR
+          value: 0x13
+          description: Failure to update the specified Monotonic Counter. The Monotonic Counter is already at 0.
+        - &_mcounter_counter_invalid
+          name: COUNTER_INVALID
+          value: 0x14
+          description: The Monotonic Counter detects an attack and is locked. The counter must be reinitialized.
+    function:
+        input:
+          - <<: *_mcounter_index_field
+            description_long: |
+              The index of the Monotonic Counter to update. Valid values are 0 - 15.
+        output: []
+
+  #################################################################################################
+  - name: MCounter_Get
+  #################################################################################################
+    description: Read Monotonic Counter
+    description_long: Command to get the value of the Monotonic Counter.
+    message_id: 0x82
+    result:
+      choices:
+        - *_mcounter_counter_invalid
+    function:
+        input:
+          - <<: *_mcounter_index_field
+            description_long: |
+              The index of the Monotonic Counter to get the value of. Valid index values are 0 - 15.
+        output:
+          - <<: *_padding_field
+            size: 3
+          - <<: *_mcounter_val_field
+            description_long: |
+              The value of the Monotonic Counter specified by the MCOUNTER_INDEX L3 Field.
+
+  #################################################################################################
+  - name: MAC_And_Destroy
+  #################################################################################################
+    description: MAC-and-Destroy
+    description_long: Command to execute the MAC-and-Destroy sequence.
+    message_id: 0x90
+    function:
+        input:
+          - name: SLOT
+            description: Mac-and-Destroy slot
+            description_long: |
+              The slot (from the MAC-and-Destroy data partition in R-Memory) to execute the MAC_And_Destroy sequence. Valid values are 0 - 127.
+            type: u16
+            size: 1
+          - <<: *_padding_field
+            size: 1
+          - name: DATA_IN
+            description: Input data
+            description_long: |
+              The data input for the MAC-and-Destroy sequence.
+            type: u8
+            size: 32
+
+        output:
+          - <<: *_padding_field
+            size: 3
+
+          - name: DATA_OUT
+            description: Output data
+            description_long: |
+              The data output from the MAC-and-Destroy sequence.
+            type: u8
+            size: 32

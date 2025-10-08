@@ -1,0 +1,519 @@
+
+
+/**
+ * @file main.c
+ * @author Tropicsquare
+ * @brief Flash memory based application main file
+ *
+ * @license For the license see file LICENSE.txt file in the root directory of this source tree.
+ */
+
+#include "common.h"
+#include "api.h"
+#include "flash.h"
+#include "ts_l2.h"
+#include "cfg.h"
+#include "cmd_l3.h"
+#include "debug.h"
+#include "io_ops.h"
+#include "gpo.h"
+#include "log.h"
+#include "main.h"
+#include "mcounter.h"
+#include "msg.h"
+#include "ui.h"
+#include "prng.h"
+#include "ptrng.h"
+#include "otp.h"
+#include "pwr.h"
+#include "shm.h"
+#include "spi.h"
+#include "sec_cntr.h"
+#include "sec_cntr_regs.h"
+#include "soc_ctrl.h"
+#include "edb.h"
+#include "kdb_config.h"
+#include "session.h"
+
+LOG_DEF("MAIN");
+#define _LOG_CMD(...)  //  LOG_INFO( __VA_ARGS__ )
+
+#define _MAIN_ERR_ALARM 0x80000000
+#define _MAIN_ERR_SHM   1 
+
+#define DEEP_SLEEP_ENABLE 0 // disabled until WUD is fixed
+
+#if CSP_VERSION == CSP_VERSION_TR01C
+  // release CSP version, normal situation
+#elif CSP_VERSION == CSP_VERSION_DEVELOPMENT
+  #warning "selected development CSP version"
+#else
+  #error "unknown CSP version"
+#endif
+
+static ts_bool _sleep_rq;      /**< request to enter sleep mode */
+static ts_bool _deep_sleep_rq; /**< request to enter deep sleep mode */
+static ts_bool _main_reboot;   /**< request to reboot */
+static ts_bool _set_alarm;     /**< request to enter alarm mode */
+
+static ts_bool _debug_out_enabled;
+
+/**
+ * @brief Entropy Distribution Block configuration
+ */
+static const edb_cfg_t edb_cfg = {
+    // Keep the mode as is set in HW. This allows booting the app FW if between POR and
+    // App booting DEBUG_MODE and DEBUG_RANDOM_VAL was configured. This allows matching
+    // entropy between Tropic01 and Model, and therefore comparison of Secure Channel
+    // Handshake tags between Tropic01 and Model.
+    .mode               = EDB_DONT_SET_MODE,
+
+    .debug_wait         = 0,
+    .keccak_rounds      = 20,
+    .dummy_rounds       = 4,
+    .absorb_rounds      = 4,
+    .__pad1             = 0,
+    .raw_threshold      = 8,
+    .__pad2             = 0,
+    .debug_random_val   = 0
+};
+
+
+static void _sec_cntr_configure_workaround(void )
+{   // workaround for BL bug (voltage monitor not enabled), enable voltage monitor now
+#define _SEC_CNTR_PTR32(offset)             PTR32_T(TROPIC01_MEMORY_MAP_SCNTR_BASE_ADDR+(offset))
+#define _SEC_CNTR_REG_READ(offset)          IO_READ_32(TROPIC01_MEMORY_MAP_SCNTR_BASE_ADDR+(offset))
+#define _SEC_CNTR_REG_WRITE(offset,value)   IO_WRITE_32(TROPIC01_MEMORY_MAP_SCNTR_BASE_ADDR+(offset), value)
+#define _INT_MASK  (SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE_N \
+                  | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE_N)
+
+    u32 int_en;
+    // backup SEC_CNTR_INT_ENA_* 
+    // NOTE: we dont mind the SEC_CNTR_INT_ENA_*_2_ADDR registers, the VM is in low part
+    int_en  = _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_A_1_ADDR);
+    int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_B_1_ADDR);
+    int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_C_1_ADDR);
+
+    // disable VM/SM channel
+    _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_A_1_ADDR, int_en & ~_INT_MASK);
+    _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_B_1_ADDR, int_en & ~_INT_MASK);
+    _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_C_1_ADDR, int_en & ~_INT_MASK);
+    
+    // switch ON the voltage monitor
+    _SEC_CNTR_PTR32(SEC_CNTR_CONFIG_ADDR) |= SEC_CNTR_CONFIG_MON_VCC_ENA_MASK;
+    os_delay_us(10);
+
+    // clear alarm if present
+    if (sec_cntr_get_alarms() & _INT_MASK)
+        sec_cntr_clr_alarms(_INT_MASK);
+    
+    // re-enable VM/SM channel (according to previous state)
+    _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_A_1_ADDR, int_en);
+    _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_B_1_ADDR, int_en);
+    _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_C_1_ADDR, int_en);
+}
+
+static ts_bool _ui_rx_callback(msg_t *msg)
+{
+
+#define CMD_EXECUTE(name) \
+    do {                  \
+        if ((ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len)) < TS_RESULT_OK) \
+            goto err;     \
+    } while (0);
+
+    msg_t response;
+    ts_l2_result_t ts_result = TS_RESULT_FAILED; // command processing internal result
+
+    msg_clear(&response);
+    response.hdr = TS_L2_RESP_REQ_OK;
+    response.len = 0;
+
+    switch (msg->hdr)
+    {
+    case TS_L2_GET_INFO_REQ:
+        _LOG_CMD("TS_L2_GET_INFO_REQ");
+        CMD_EXECUTE(ts_l2_get_info_req);
+        break;
+
+    case TS_L2_HANDSHAKE_REQ:
+        _LOG_CMD("TS_L2_HANDSHAKE_REQ");
+        CMD_EXECUTE(ts_l2_handshake_req);
+        break;
+
+    case TS_L2_ENCRYPTED_CMD_REQ:
+        _LOG_CMD("TS_L2_ENCRYPTED_CMD_REQ");
+        CMD_EXECUTE(ts_l2_encrypted_cmd_req);
+        break;
+
+    case TS_L2_ENCRYPTED_SESSION_ABT_REQ:
+        _LOG_CMD("TS_L2_ENCRYPTED_SESSION_ABT");
+        CMD_EXECUTE(ts_l2_encrypted_session_abt_req);
+        break;
+
+    case TS_L2_RESEND_REQ:
+        _LOG_CMD("TS_L2_RESEND_REQ");
+        CMD_EXECUTE(ts_l2_resend_req);
+        return (TS_TRUE);
+
+    case TS_L2_SLEEP_REQ:
+        _LOG_CMD("TS_L2_SLEEP_REQ");
+        CMD_EXECUTE(ts_l2_sleep_req);
+        break;
+
+    case TS_L2_STARTUP_REQ:
+        CMD_EXECUTE(ts_l2_startup_req);
+        break;
+
+        
+#if (TS_LOG_SPI == 1)
+    case TS_L2_GET_LOG_REQ:
+        if (_debug_out_enabled == TS_TRUE)
+        {
+            CMD_EXECUTE(ts_l2_get_log_req);
+        }
+        else
+        {
+            ts_result = TS_RESULT_CODE(TS_L2_RESP_DISABLED);
+            goto err;
+        }
+        break;
+#endif // TS_LOG_SPI == 1
+
+    default:
+        response.hdr = TS_L2_RESP_UNKNOWN_REQ;
+        ui_response(&response);
+        return TS_FALSE;
+    }
+    response.len = (u8)ts_result;
+    ui_response(&response);
+    return TS_TRUE;
+
+err:
+    // in case of error ts_result contains negative error code (instead of length)
+    response.hdr = (u8)(0 - ts_result);
+    LOG_DEBUG("rsp=%x", response.hdr);
+    response.len = 0;
+    ui_response(&response);
+    return TS_FALSE;
+#undef CMD_EXECUTE
+}
+
+/**
+ * @param cfg_item Mask of CFG_DEBUG bitfield
+ * @returns TS_TRUE - If the cfg_item bitfield is non-zero
+ *          TS_FALSE - If the cfg_item bitfield is zero
+ */
+static ts_bool _get_cfg_debug_bit(u32 cfg_item)
+{
+    return (cfg_get_bit(BOOTLOADER_CO_CFG_DEBUG_ADDR, cfg_item));
+}
+
+/**
+ * @brief Seed the fast RNG using true random value
+ */
+static void _prng_seed(void)
+{
+    u32 rnd;
+    ptrng_wakeup(PTRNG1);
+    ptrng_read(PTRNG1, (u8 *)&rnd, sizeof(rnd));
+    ptrng_suspend(PTRNG1);
+    prng_seed(rnd);
+}
+
+/**
+ * @brief Reads single word of I-Config from OTP.
+ * @param offset Word (not byte!) offset from start of I-Config in OTP.
+ * @returns I-Config word.
+ */
+static u32 _read_i_config_word(u32 offset)
+{
+    // Merge 4x u32 words to one u32
+    u32 addr = LAYOUT_OTP_ADDR_I_CONFIG + (offset << 2);
+
+    /** @brief Union as aid for u32/u8 manipulation */
+    union {
+        u32 w;
+        u8 b[4];
+    } u;
+    
+    OS_ASSERT(addr < (LAYOUT_OTP_ADDR_I_CONFIG + LAYOUT_OTP_SIZE_I_CONFIG));
+
+    u.b[0] = otp_read_bit_field(addr + (0 * 4));
+    u.b[1] = otp_read_bit_field(addr + (1 * 4));
+    u.b[2] = otp_read_bit_field(addr + (2 * 4));
+    u.b[3] = otp_read_bit_field(addr + (3 * 4));
+
+    return u.w;
+}
+
+/**
+ * @brief Detects configuration tampering during boot.
+ *
+ * This internal function performs a security-critical check to detect any tampering
+ * of the system configuration in shared memory (SHM) during the boot process.
+ *
+ * The bootloader initializes SHM by merging two configuration sources:
+ * - **R-config** (reversible config)
+ * - **I-config** (irreversible configuration, security-sensitive)
+ *
+ * This function hardens the validation by re-reading the I-config and comparing it
+ * with the merged configuration in SHM. If any bit is found to be set in SHM but
+ * cleared in I-config, this indicates a potential tampering attempt.
+ *
+ * Upon detecting such a mismatch, the function triggers an alarm via `os_alarm()`.
+ *
+ * @note This function is intended for internal use only and should be called
+ * during the system boot sequence.
+ */
+static void _detect_config_tampering(void)
+{
+    for (int i = 0; i < SHM_SIZE_CONFIGURATION; i += sizeof(u32))
+    {
+        u32 w = cfg_read_word(i);
+
+        if (w & (~ _read_i_config_word(i)))
+        {   // there is set some bit which should be cleared
+            os_alarm();
+        }
+    }
+}
+
+void main_sleep_rq(void)
+{   // request for deep-sleep mode
+    // postpone the sleep until response correctly sent
+    _sleep_rq = TS_TRUE;
+}
+
+void main_deep_sleep_rq(void)
+{   // request for deep-sleep mode
+    // postpone the sleep until response correctly sent
+    _deep_sleep_rq = TS_TRUE;
+}
+
+static void _sleep_now(void)
+{
+    soc_ctrl_sleep_prepare();
+    // now we have disabled SPI ISR
+    if (ui_idle() != TS_TRUE)
+    {   // something happen on SPI recently, dont enter sleep mode
+        return;
+    }
+    soc_ctrl_sleep_enter();
+}
+
+void main_sleep(void)
+{
+    LOG_DEBUG("enter sleep");
+
+    session_close(); 
+
+    // suspend all modules which may not be already suspended
+    ptrng_suspend(PTRNG0);
+    session_suspend();
+    otp_suspend();
+    flash_suspend();
+    pwr_suspend();
+
+    // enter sleep mode until SS interrupt
+    _sleep_now();
+    // here it continues after interrupt request from SS, but ISR is now disabled
+    _sleep_rq = TS_FALSE;
+
+    LOG_DEBUG("wakeup");
+
+    pwr_wakeup();
+    flash_wakeup();
+    otp_wakeup();
+
+    // reenable ISRs disabled in soc_ctrl_sleep_prepare()
+    soc_ctrl_sleep_leave();
+    // here it continues after SS ISR finished
+}
+
+void main_soft_sleep(void)
+{
+    otp_suspend();
+
+    _sleep_now();
+
+    otp_wakeup();
+    soc_ctrl_sleep_leave();
+}
+
+
+#if DEEP_SLEEP_ENABLE == 1
+void main_deep_sleep(void)
+{   // deep-sleep now    
+    // suspend all modules as in sleep
+    session_close(); 
+    session_suspend();
+    otp_suspend();
+    flash_suspend();
+
+    LOG_DEBUG("enter deep sleep");
+
+    // stop all clocks and minimize power consumption
+    // NOTE: wake-up possible only by system reset, no any memory retention
+    os_power_off();
+    //
+    LOG_ERROR("deep sleep failed");
+    // os_reset();
+    _deep_sleep_rq = TS_FALSE;  // in case wake-up happen, switch off deep sleep request
+}
+#endif // DEEP_SLEEP_ENABLE == 1
+
+void os_alarm(void)
+{   // reimplemented __WEAK dummy function from os.c
+    void *return_address;
+    // Move the value of register "ra" (return address) to return_address
+    asm ("mv %0, ra" : "=r" (return_address));
+    LOG_ERROR_NUM(_MAIN_ERR_ALARM + (u32)return_address);
+
+#if TS_LOG_SPI
+    if (_debug_out_enabled == TS_TRUE)
+    {
+        ui_init(&_ui_rx_callback); // to be able fetch messages in early alarm case
+        debug_crop(TS_L2_MAX_LEN_DATA);
+
+        msg_t response;
+        msg_clear(&response);
+        response.hdr = TS_L2_RESP_GEN_ERR;
+        response.len = (u8)debug_fetch(response.data, TS_L2_MAX_LEN_DATA);
+        ui_response(&response);
+    }
+#endif // TS_LOG_SPI
+
+    // we switch ON the ALARM
+    spi_set_chip_status(TS_CHIP_ST_ALARM);
+
+    // disable SPI receiving to keep debug message data in TX fifo
+    spi_rx_disable();
+
+    // close session and erase all sensitive data
+    session_close();
+
+    while (1)
+    {
+        os_sleep();
+    }
+}
+
+void os_alarm_isr(void)
+{   // reimplemented __WEAK dummy function from os.c
+    spi_set_chip_status(TS_CHIP_ST_ALARM);
+    _set_alarm = TS_TRUE;
+    // NOTE: to have debug messages working, we cant enter dead loop and issue the ISR never ends
+}
+
+void main_reboot_rq(u32 cmd)
+{
+    shm_set(SHM_OFFSET_STATE_COMMAND, cmd);
+    _main_reboot = TS_TRUE;
+}
+
+u32 _mcounter_value(mcounter_id_t id)
+{
+    u32 c = 0;
+    
+    mcounter_get(&c, id);
+    return (c);
+}
+
+/** 
+ * @brief: Main application program
+ */
+
+int main(void)
+{
+    _set_alarm = TS_FALSE;
+    _main_reboot = TS_FALSE;
+    _sleep_rq = TS_FALSE;
+    _deep_sleep_rq = TS_FALSE;
+    _debug_out_enabled = TS_FALSE;
+
+    os_init();
+
+    if (shm_ok() != TS_TRUE)
+    {   // shm should be prepared by bootloader
+        LOG_ERROR_NUM(_MAIN_ERR_SHM);
+        shm_init();
+        goto alarm_loop;
+    }
+
+    _debug_out_enabled = _get_cfg_debug_bit(BOOTLOADER_CO_CFG_DEBUG_FW_LOG_EN_MASK);
+
+    _sec_cntr_configure_workaround();
+    
+    ui_init(&_ui_rx_callback);
+
+    LOG_DEBUG("start, v%u.%u.%u", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
+
+    if (sec_cntr_lc_read() == LIFE_CYCLE_PROVISIONED) {
+        LOG_INFO("PROVISION OK");
+    }
+
+    gpo_init();
+    gpo4_set_mode((cfg_read_word(APPLICATION_CO_CFG_GPO_ADDR) & APPLICATION_CO_CFG_GPO_GPO_FUNC_MASK) >> APPLICATION_CO_CFG_GPO_GPO_FUNC_POS);
+
+    flash_init();
+    otp_init();
+    ptrng_init();
+    _prng_seed();
+    _detect_config_tampering();
+
+    session_init();
+    edb_init(&edb_cfg);
+    kdb_config_init();
+
+    mcounter_main_init();
+    cmd_l3_init();
+    // NOTE: we dont init PUF which was initialized by bootloader
+
+    spi_set_chip_status(TS_CHIP_ST_IDLE);
+
+    while (1)
+    {   // main application loop
+        ui_task();
+        cmd_l3_task();
+
+        if ((ui_idle() == TS_TRUE) && (cmd_l3_idle() == TS_TRUE))
+        {
+            if (msg_tx_idle() == TS_TRUE)
+            {   // response already read by MCU
+                // process asynchronous commands
+                if (_main_reboot == TS_TRUE)
+                {
+                    os_reset();
+                }
+            #if DEEP_SLEEP_ENABLE
+                if (_deep_sleep_rq == TS_TRUE)
+                {
+                    main_deep_sleep();
+                }
+            #endif // DEEP_SLEEP_ENABLE
+
+                if (_sleep_rq == TS_TRUE)
+                {
+                    main_sleep();
+                }
+                else
+                {
+                    main_soft_sleep();
+                    // os_sleep();
+                }
+            }
+            else
+            {
+                os_sleep();
+            }
+        }
+
+        if (_set_alarm != TS_FALSE)
+            break;
+    }
+
+alarm_loop:
+    os_alarm();
+}
+

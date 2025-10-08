@@ -1,0 +1,26 @@
+/**
+ * @file ts_l3.h
+ * @author Tropic Square
+ * @brief Communication Layer L3 request / response processing header file.
+ * 
+ * @license For the license see file LICENSE.txt file in the root directory of this source tree.
+ */
+
+#ifndef TS_L3_H
+#define TS_L3_H
+
+#include "type.h"
+#include "ts_l3_defs.h"
+
+
+#define TS_L3_TAG_SIZE      SCB_TAG_SIZE
+#define TS_L3_PADDING_SIZE  SECCHNL_PADDING_SIZE
+#define TS_L3_CHUNK_SIZE    (128)
+
+/** @brief Computes length including padding. */
+#define TS_L3_PAD_LEN(l) (((l) + (TS_L3_PADDING_SIZE - 1)) & ~(TS_L3_PADDING_SIZE - 1))
+
+ts_l3_result_t ts_l3_eddsa_sign_raw(u8 *ciphertext, ts_l3_len_t input_len);
+
+#endif // ! TS_L3_H
+

@@ -1,0 +1,76 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.7.8 Chrome/128.0.6613.36 Electron/32.0.1 Safari/537.36" version="24.7.8">
+  <diagram id="TUJEQpOHH270aPcA3Z0Y" name="Page-1">
+    <mxGraphModel dx="560" dy="334" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-1" value="" style="endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="153.66000000000008" y="60" as="sourcePoint" />
+            <mxPoint x="152" y="258" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-2" value="" style="endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="307.1600000000001" y="61" as="sourcePoint" />
+            <mxPoint x="307" y="259" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-3" value="CPU" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="135" y="41" width="36" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-4" value="Read &lt;b&gt;&lt;i&gt;R_Config_*&lt;/i&gt;&lt;/b&gt; from Command Buffer" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;" parent="1" vertex="1">
+          <mxGeometry x="83" y="70" width="139" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-5" value="" style="endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="154" y="123" as="sourcePoint" />
+            <mxPoint x="403" y="123" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-6" value="Enable Flash Subsystem clock" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=default;" parent="-fFPUcSoQdj8dnrgNMPw-5" vertex="1" connectable="0">
+          <mxGeometry x="-0.3258" y="2" relative="1" as="geometry">
+            <mxPoint x="74" y="-7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-7" value="Flash&lt;br&gt;Subsystem" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="270" y="28" width="74" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-8" value="" style="endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="403.1600000000003" y="61" as="sourcePoint" />
+            <mxPoint x="403" y="259" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-9" value="SoC Controller" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="357" y="42" width="96" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-10" value="Write L3 Result to&lt;br&gt;Result Buffer" style="rounded=0;whiteSpace=wrap;html=1;labelBackgroundColor=none;" parent="1" vertex="1">
+          <mxGeometry x="95.5" y="206" width="114" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-11" value="" style="endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="153" y="171" as="sourcePoint" />
+            <mxPoint x="306" y="171" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-12" value="Read/Write CO given by&lt;br&gt;&lt;b&gt;ADDRESS &lt;/b&gt;or erase&lt;br&gt;all R-Config COs." style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=default;" parent="-fFPUcSoQdj8dnrgNMPw-11" vertex="1" connectable="0">
+          <mxGeometry x="-0.3258" y="2" relative="1" as="geometry">
+            <mxPoint x="26" y="-20" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-13" value="" style="endArrow=classic;html=1;rounded=0;" parent="1" edge="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="153" y="196" as="sourcePoint" />
+            <mxPoint x="402" y="196" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="-fFPUcSoQdj8dnrgNMPw-14" value="Disable Flash Subsystem clock" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=default;" parent="-fFPUcSoQdj8dnrgNMPw-13" vertex="1" connectable="0">
+          <mxGeometry x="-0.3258" y="2" relative="1" as="geometry">
+            <mxPoint x="74" y="-6" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

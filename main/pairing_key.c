@@ -1,0 +1,83 @@
+/**
+ * @file pairing_key.h
+ * @author Tropic Square
+ * @brief Tools supporting pairing key storage.
+ *
+ * @license For the license see file LICENSE.txt file in the root directory of this source tree.
+ */
+
+#include "common.h"
+#include "pairing_key.h"
+#include "api.h"
+#include "otp.h"
+#include "layout_otp_app.h"
+
+#define _PAIRING_KEY_STATE_EMPTY   0xFF
+#define _PAIRING_KEY_STATE_VALID   0xAA
+#define _PAIRING_KEY_STATE_INVALID 0x00
+
+#define _PAIRING_KEY_STATE_ADDR(slot) (LAYOUT_OTP_ADDR_S_H_PUB_STATE + ((slot) << 2))
+
+static u32 _pairing_key_addr(pairing_key_slot_t slot)
+{
+    OS_ASSERT(slot < LAYOUT_OTP_S_H_PUB_SLOTS);
+    return (LAYOUT_OTP_ADDR_S_H_PUB + (slot * LAYOUT_OTP_KEY_SIZE));
+}
+
+u8 pairing_key_state(pairing_key_slot_t slot)
+{
+    OS_ASSERT(slot < LAYOUT_OTP_S_H_PUB_SLOTS);
+    u32 state = otp_read_bit_field(_PAIRING_KEY_STATE_ADDR(slot));
+    
+    if (state == _PAIRING_KEY_STATE_EMPTY)
+        return TS_L3_RESULT_PAIRING_KEY_EMPTY;
+    if (state == _PAIRING_KEY_STATE_VALID)
+        return TS_L3_RESULT_OK;
+
+    return TS_L3_RESULT_PAIRING_KEY_INVALID;
+}
+
+void pairing_key_read(u8 *dest, pairing_key_slot_t slot)
+{
+    u32 addr = _pairing_key_addr(slot);
+
+    for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
+    {
+        u32 tmp =  otp_read_word(addr + i);
+        memcpy(dest + i, &tmp, sizeof(u32));
+    }
+}
+
+void pairing_key_write(pairing_key_slot_t slot, u8 *key)
+{
+    u32 addr = _pairing_key_addr(slot);
+
+    for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
+    {
+        u32 tmp;
+        memcpy((u8 *)&tmp, key + i, sizeof(u32));
+
+        OS_ASSERT(addr + i < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
+        otp_write_word(addr + i,tmp);
+    }
+
+    // mark as valid key
+    otp_write_word(_PAIRING_KEY_STATE_ADDR(slot), 0xF0F0F0F0); // == bitfield 0xAA
+}
+
+void pairing_key_invalidate(pairing_key_slot_t slot)
+{
+    OS_ASSERT(slot < LAYOUT_OTP_S_H_PUB_SLOTS);
+
+    // mark as invalid key
+    otp_write_word(_PAIRING_KEY_STATE_ADDR(slot), 0);
+        
+    // destroy key data
+    u32 addr = _pairing_key_addr(slot);
+
+    for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
+    {
+        otp_write_word(addr + i, 0);
+    }
+}
+

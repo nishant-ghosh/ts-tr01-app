@@ -1,0 +1,17 @@
+# exclude everything in build folder
+build/*
+docs/cpu_fw_doc/build/*
+
+# except an empty file because you can't commit empty folders
+!build/.gitkeep
+
+tags
+*.swp
+*.swo
+__pycache__/
+
+# VS Code configuration directory
+.vscode/
+
+# CodeChecker build directory
+.codechecker/

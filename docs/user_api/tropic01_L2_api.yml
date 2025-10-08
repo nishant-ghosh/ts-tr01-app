@@ -1,0 +1,207 @@
+version: 1.0.0
+commands:
+
+  #################################################################################################
+  - name: Get_Info_Req
+  #################################################################################################
+    description: Obtain information about TROPIC01
+    description_long: |
+        Request to obtain information about TROPIC01. The type of information obtained is distinguished by OBJECT_ID.
+
+        NOTE: If Start-up mode is active, TROPIC01 executes the immutable FW. Any version identification then has the highest bit set to 1.
+        SPECT_FW_VERSION then returns a dummy value of 0x80000000 because the SPECT FW is part of the immutable FW.
+
+    message_id: 0x01
+    function:
+        input:
+            - name: OBJECT_ID
+              description_long: The Identifier of the requested object.
+              choices:
+                - name: X509_CERTIFICATE
+                  value: 0x0
+                  description: The X.509 Certificate Store read from I-Memory and signed by Tropic Square.
+
+                - name: CHIP_ID
+                  value: 0x1
+                  description: The chip ID - the chip silicon revision and unique device ID (max length of 128B).
+
+                - name: RISCV_FW_VERSION
+                  value: 0x2
+                  description: The RISCV current running FW version (4 Bytes)
+
+                - name: SPECT_FW_VERSION
+                  value: 0x4
+                  description: The SPECT FW version (4 Bytes)
+
+              type: u8
+              size: 1
+
+            - name: BLOCK_INDEX
+              description: The index of the 128 Byte long block to request
+              description_long: |
+                  In case the requested object is larger than 128B use chunk number.
+                  First chunk has index 0 and maximum value is 29 for 3840B Certificate Store .
+              type: u8
+              size: 1
+        output:
+            - name: OBJECT
+              description_long: |
+                The data content of the requested object block.
+              type: u8
+              min_size: 1
+              max_size: 128
+
+  #################################################################################################
+  - name: Handshake_Req
+  #################################################################################################
+    description: Start new Secure Channel Handshake
+    description_long: Request to execute a Secure Channel Handshake and establish a new Secure Channel Session
+                      (TROPIC01 moves to Secure Channel Mode).
+    message_id: 0x02
+    function:
+        input:
+            - name: E_HPUB
+              description: Ephemeral Key of Host MCU.
+              description_long: |
+                The Host MCU's Ephemeral X25519 public key. A little endian encoding of the x-coordinate from the public Curve25519 point.
+              size: 32
+              type: u8
+
+            - name: PKEY_INDEX
+              description: Pairing Key slot
+              description_long: |
+                The index of the Pairing Key slot to establish a Secure Channel Session with (TROPIC01 fetches $S_{HiPub}$ from the Pairing Key slot specified in this field).
+              choices:
+                - name: PAIRING_KEY_SLOT_0
+                  value: 0x0
+                  description: Corresponds to $S_{H0Pub}$.
+                - name: PAIRING_KEY_SLOT_1
+                  value: 0x1
+                  description: Corresponds to $S_{H1Pub}$.
+                - name: PAIRING_KEY_SLOT_2
+                  value: 0x2
+                  description: Corresponds to $S_{H2Pub}$.
+                - name: PAIRING_KEY_SLOT_3
+                  value: 0x3
+                  description: Corresponds to $S_{H3Pub}$.
+              size: 1
+              type: u8
+        output:
+            - name: E_TPUB
+              description: Ephemeral Key of TROPIC01.
+              description_long: TROPIC01's X25519 Ephemeral key.
+              size: 32
+              type: u8
+
+            - name: T_TAUTH
+              description: Authentication Tag
+              description_long: The Secure Channel Handshake Authentication Tag.
+              size: 16
+              type: u8
+
+  #################################################################################################
+  - name: Encrypted_Cmd_Req
+  #################################################################################################
+    description: Execute L3 Command.
+    description_long: Request to execute an L3 Command.
+    message_id: 0x04
+    function:
+        input:
+            - name: L3_CHUNK
+              description: L3 command.
+              description_long: The encrypted L3 command or a chunk of it.
+              min_size: 1
+              max_size: 252
+              type: u8
+        output:
+            - name: L3_CHUNK
+              description: L3 result.
+              description_long: The encrypted L3 result or a chunk of it.
+              min_size: 1
+              max_size: 252
+              type: u8
+
+  #################################################################################################
+  - name: Encrypted_Session_Abt_Req
+  #################################################################################################
+    description: Abort current Secure Channel Session.
+    # Space between "L3" and "Command" is on purpose
+    description_long: Request to abort current Secure Channel Session and execution of L3 command (TROPIC01 moves to Idle Mode).
+    message_id: 0x08
+    function:
+        input: []
+        output: []
+
+  #################################################################################################
+  - name: Resend_Req
+  #################################################################################################
+    description: Resend last Response.
+    description_long: Request for TROPIC01 to resend the last L2 Response.
+    message_id: 0x10
+    function:
+        input: []
+        output: []
+
+  #################################################################################################
+  - name: Sleep_Req
+  #################################################################################################
+    description: Move to Sleep
+    # Space between "L3" and "Command" is on purpose
+    description_long: Request for TROPIC01 to go to Sleep Mode.
+    message_id: 0x20
+    function:
+        input:
+            - name: SLEEP_KIND
+              description: Sleep Kind
+              description_long: The type of Sleep mode TROPIC01 moves to.
+              choices:
+                - name: SLEEP_MODE
+                  value: 0x5
+                  description: Sleep Mode
+
+              size: 1
+              type: u8
+        output: []
+
+
+  #################################################################################################
+  - name: Startup_Req
+  #################################################################################################
+    description: Reset the chip.
+    description_long: Request for TROPIC01 to reset.
+    message_id: 0xB3
+    function:
+        input:
+            - name: STARTUP_ID
+              description: The request ID
+              choices:
+                - name: REBOOT
+                  value: 0x1
+                  description: Restart, then initialize as if a power-cycle was applied.
+
+                - name: MAINTENANCE_REBOOT
+                  value: 0x3
+                  description: Restart, then initialize. Stay in Start-up mode and do not load the mutable FW from R-Memory.
+
+              type: u8
+              size: 1
+        output: []
+
+
+  #################################################################################################
+  - name: Get_Log_Req
+  #################################################################################################
+    description: Get FW log
+    description_long: |
+        Get log from FW running on RISCV CPU.
+    message_id: 0xA2
+    function:
+        input: []
+        output:
+          - name: LOG_MSG
+            description: Log message
+            description_long: Log message of RISCV FW.
+            min_size: 0
+            max_size: 255
+            type: u8
+

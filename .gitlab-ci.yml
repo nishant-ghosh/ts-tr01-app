@@ -1,0 +1,58 @@
+variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+
+stages:
+    - build_doc
+    - build
+    - publish
+
+###################################################################################################
+# Build documentation
+###################################################################################################
+
+build_documentation:
+  stage: build_doc
+  tags:
+    - shell
+  script:
+    - source setup_env
+    - cd docs/cpu_fw_doc
+    - ts_latex_build.py cpu_fw_doc.tex
+
+  artifacts:
+    name: cpu_fw_documentation
+    when: always
+    paths:
+      - docs/cpu_fw_doc/build/pdf/cpu_fw_doc.pdf
+
+
+fw_build:
+    stage: build
+    tags:
+        - shell
+    script:
+        - source ./setup_env
+        - ./build_devel.sh
+
+    artifacts:
+        paths:
+            - build
+
+###################################################################################################
+# Publish documentation
+###################################################################################################
+
+pages:
+    tags:
+        - shell
+    stage: publish
+    when: always
+    script:
+        - echo "Publishing pages..."
+        - mkdir -p public
+        - cp docs/cpu_fw_doc/build/pdf/cpu_fw_doc.pdf public
+
+    artifacts:
+        name: cpu_fw_documentation
+        paths:
+            - public

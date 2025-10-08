@@ -1,0 +1,537 @@
+% GENERATED ON 2025-06-18 11:21:50.550301
+% BY API_GENERATOR VERSION 1.7
+% INPUT FILE: 561BB2C37494B1FD939517827E80B5BE89F64C85A2CE5B060AB2FE00424452C3
+%
+% Copyright 2024 TropicSquare
+% SPDX-License-Identifier: Apache-2.0
+\colorlet{lightgray}{gray!70}
+\colorlet{verylightgray}{gray!30}
+\newcolumntype{Y}{>{\hsize=0.5\hsize}X}
+\newcolumntype{Z}{>{\hsize=1.5\hsize}X}
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Get_Info_Req } \\\hline
+
+    \textbf{Description} & Request to obtain information about TROPIC01. The type of information obtained is distinguished by OBJECT_ID.\newline \newline NOTE: If Start-up mode is active, TROPIC01 executes the immutable FW. Any version identification then has the highest bit set to 1.\newline SPECT_FW_VERSION then returns a dummy value of 0x80000000 because the SPECT FW is part of the immutable FW. \\\hline
+
+    \textbf{API function name} & get_info_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0x01\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+                0x02\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+                2 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{OBJECT_ID}} \\\hline
+                                        \textbf{Description} & The Identifier of the requested object. \\\hline
+
+                                \textbf{Size} & 
+                1 \\\hline
+
+                                        \textbf{Possible values} & $\bullet$ \textbf{X509_CERTIFICATE} (0x00): The X.509 Certificate Store read from I-Memory and signed by Tropic Square.\newline $\bullet$ \textbf{CHIP_ID} (0x01): The chip ID - the chip silicon revision and unique device ID (max length of 128B).\newline $\bullet$ \textbf{RISCV_FW_VERSION} (0x02): The RISCV current running FW version (4 Bytes)\newline $\bullet$ \textbf{SPECT_FW_VERSION} (0x04): The SPECT FW version (4 Bytes) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{BLOCK_INDEX}} \\\hline
+                                        \textbf{Description} & In case the requested object is larger than 128B use chunk number.\newline First chunk has index 0 and maximum value is 29 for 3840B Certificate Store . \\\hline
+
+                                \textbf{Size} & 
+                1 \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+        0x01 - 0x80\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+        1 - 128 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{OBJECT}} \\\hline
+                                        \textbf{Description} & The data content of the requested object block. \\\hline
+
+                                \textbf{Size} & 
+        1 - 128 \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Get_Info_Req syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Handshake_Req } \\\hline
+
+    \textbf{Description} & Request to execute a Secure Channel Handshake and establish a new Secure Channel Session (TROPIC01 moves to Secure Channel Mode). \\\hline
+
+    \textbf{API function name} & handshake_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0x02\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+                0x21\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+                33 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{E_HPUB}} \\\hline
+                                        \textbf{Description} & The Host MCU's Ephemeral X25519 public key. A little endian encoding of the x-coordinate from the public Curve25519 point. \\\hline
+
+                                \textbf{Size} & 
+                32 \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{PKEY_INDEX}} \\\hline
+                                        \textbf{Description} & The index of the Pairing Key slot to establish a Secure Channel Session with (TROPIC01 fetches $S_{HiPub}$ from the Pairing Key slot specified in this field). \\\hline
+
+                                \textbf{Size} & 
+                1 \\\hline
+
+                                        \textbf{Possible values} & $\bullet$ \textbf{PAIRING_KEY_SLOT_0} (0x00): Corresponds to $S_{H0Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_1} (0x01): Corresponds to $S_{H1Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_2} (0x02): Corresponds to $S_{H2Pub}$.\newline $\bullet$ \textbf{PAIRING_KEY_SLOT_3} (0x03): Corresponds to $S_{H3Pub}$. \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+                0x30\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+                48 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{E_TPUB}} \\\hline
+                                        \textbf{Description} & TROPIC01's X25519 Ephemeral key. \\\hline
+
+                                \textbf{Size} & 
+                32 \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{T_TAUTH}} \\\hline
+                                        \textbf{Description} & The Secure Channel Handshake Authentication Tag. \\\hline
+
+                                \textbf{Size} & 
+                16 \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Handshake_Req syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Encrypted_Cmd_Req } \\\hline
+
+    \textbf{Description} & Request to execute an L3 Command. \\\hline
+
+    \textbf{API function name} & encrypted_cmd_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0x04\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+        0x01 - 0xfc\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+        1 - 252 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{L3_CHUNK}} \\\hline
+                                        \textbf{Description} & The encrypted L3 command or a chunk of it. \\\hline
+
+                                \textbf{Size} & 
+        1 - 252 \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+        0x01 - 0xfc\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+        1 - 252 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{L3_CHUNK}} \\\hline
+                                        \textbf{Description} & The encrypted L3 result or a chunk of it. \\\hline
+
+                                \textbf{Size} & 
+        1 - 252 \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Encrypted_Cmd_Req syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Encrypted_Session_Abt_Req } \\\hline
+
+    \textbf{Description} & Request to abort current Secure Channel Session and execution of L3 command (TROPIC01 moves to Idle Mode). \\\hline
+
+    \textbf{API function name} & encrypted_session_abt_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0x08\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+                0x00\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+                0x00\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Encrypted_Session_Abt_Req syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Resend_Req } \\\hline
+
+    \textbf{Description} & Request for TROPIC01 to resend the last L2 Response. \\\hline
+
+    \textbf{API function name} & resend_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0x10\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+                0x00\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+                0x00\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Resend_Req syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Sleep_Req } \\\hline
+
+    \textbf{Description} & Request for TROPIC01 to go to Sleep Mode. \\\hline
+
+    \textbf{API function name} & sleep_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0x20\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+                0x01\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+                1 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{SLEEP_KIND}} \\\hline
+                                        \textbf{Description} & The type of Sleep mode TROPIC01 moves to. \\\hline
+
+                                \textbf{Size} & 
+                1 \\\hline
+
+                                        \textbf{Possible values} & $\bullet$ \textbf{SLEEP_MODE} (0x05): Sleep Mode \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+                0x00\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Sleep_Req syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Startup_Req } \\\hline
+
+    \textbf{Description} & Request for TROPIC01 to reset. \\\hline
+
+    \textbf{API function name} & startup_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0xb3\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+                0x01\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+                1 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{STARTUP_ID}} \\\hline
+
+                                \textbf{Size} & 
+                1 \\\hline
+
+                                        \textbf{Possible values} & $\bullet$ \textbf{REBOOT} (0x01): Restart, then initialize as if a power-cycle was applied.\newline $\bullet$ \textbf{MAINTENANCE_REBOOT} (0x03): Restart, then initialize. Stay in Start-up mode and do not load the mutable FW from R-Memory. \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+                0x00\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Startup_Req syntax}
+\end{xltabular}
+\pagebreak
+
+\begin{xltabular}{\linewidth}{|Y|Z|}
+
+    \hline
+    \rowcolor{TropicBlue}
+    \color{white}\textbf{Parameter} & \color{white}\textbf{Description} \\\hline
+    \rowcolor{TropicBlue!70}
+    \multicolumn{2}{|l|}{\color{white}\textbf{Information}} \\\hline
+
+    \textbf{Name} & \TsApiCmd{ Get_Log_Req } \\\hline
+
+    \textbf{Description} & Get log from FW running on RISCV CPU. \\\hline
+
+    \textbf{API function name} & get_log_req \\\hline\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Request}} \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_ID} & \color{white}0xa2\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_LEN} & \color{white}
+                0x00\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_DATA} & \color{white} (length: 
+                0 byte(s)) \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{REQ_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+
+                \rowcolor{TropicBlue!70}
+                        \multicolumn{2}{|l|}{\color{white}\textbf{Response}} \\\hline
+
+                \rowcolor{lightgray}
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_LEN} & \color{white}
+        0x00 - 0xff\\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_DATA} & \color{white} (length: 
+        0 - 255 byte(s)) \\\hline
+                                \rowcolor{verylightgray}
+                                \multicolumn{2}{|l|}{\textbf{LOG_MSG}} \\\hline
+                                        \textbf{Description} & Log message of RISCV FW. \\\hline
+
+                                \textbf{Size} & 
+        0 - 255 \\\hline
+
+                \rowcolor{lightgray}
+                        \color{white}\textbf{RSP_CRC} & \color{white}(length: 2 bytes) \\\hline
+
+
+    \caption{Get_Log_Req syntax}
+\end{xltabular}
+\pagebreak

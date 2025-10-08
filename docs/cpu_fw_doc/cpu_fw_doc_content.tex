@@ -1,0 +1,247 @@
+\TsSection{CPU Firmware}\label{CPUFIRMWARE}
+
+The CPU Firmware is responsible for L3 and L2 layer execution. The CPU Firmware is executed after
+the Bootloader finished its execution - authenticated CPU and SPECT FW and copied them from FLASH to RAM memory.
+
+\OpenIssue{
+    Section "Application CPU FW" : Add diagram of the firmware.
+}
+
+\TsSubSection{Application Firmware Signature}
+
+\OpenIssue{
+    Section "Application Firmware Signature" : Resolve FW signature generation !! Needs to be
+    unified for SPECT FW and APP FW. Needs to specify how to sign with Tropic Square CA keys.
+}
+
+\clearpage
+\TsSubSection{CPU Firmware Logging}
+
+The CPU Firmware logs messages that can be used to trace the CPU Firmware execution.
+The logger stores logged messages into a ring-buffer. When FW receives \TsApiCmd{Get_Log_Req},
+it responds with L2 Response that contains the loggs. The log level is hard-coded into the CPU firmware
+and can not be changed at run time.
+
+The logger answers with L2 Responses containing logs when:
+\begin{itemize}
+    \item{The merged config value from I-Config and R-Config \newline
+          \Register{CFG_DEBUG[FW_LOG_EN]} = 1.}
+\end{itemize}
+
+\OpenIssue{
+    Section "FW Logging" : Was logging kept in production CPU Firmware/what is the log level (mention it here)?
+}
+
+\clearpage
+\TsSubSection{CPU L3 command execution}
+
+All \LLLCMD s that CPB stores to Command Buffer 1 are executed by on-chip CPU (no HW accelerator
+for these commands). CPU moves these \LLLCMD s through Cryptographic pipeline just to decrypt
+them. Similarly, CPU moves the \LLLRES s through Cryptographic pipeline just to encrypt them.
+Movement of \LLLCMD s processed by CPU is explained in section \ref{subsubsec:CPU Command Processing}.
+
+\vspace{5mm}
+
+This section explains how does CPU treat the decrypted \LLLCMD s read from Command Buffer 1 and
+how does it obtain decrypted \LLLRES{} before storing it to Result Buffer 1.
+
+
+\subsubsection{\textit{Ping} execution}
+
+When CPU reads the \TsApiCmd{Ping} Command, CPU pushes to Result Buffer 1 \LLLRES{}
+with \TsApiCmdFld{RES_DATA} = \TsApiCmdFld{CMD_DATA} (loopback).
+
+
+\subsubsection{\textit{Serial_Code_Get} execution}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{%
+        \detokenize{img/FS_L3_SERIAL_CODE_GET.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{Serial_Code_Get}}
+    \label{SERIALCODEGETEXEC}
+\end{figure}
+
+\OpenIssue{
+    Section "Serial_Code_Get" execution : Posible removal.
+}
+
+\subsubsection{\textit{Random_Value_Get} execution}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{%
+        \detokenize{img/FS_L3_RANDOM_VALUE_GET.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{Random_Value_Get}}
+    \label{RANDOMVALUEGETEXEC}
+\end{figure}
+
+
+\subsubsection{\textit{Pairing_Key_*} execution}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{%
+        \detokenize{img/FS_L3_PAIRING_KEY_READ_WRITE.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{Pairing_Key_*}}
+    \label{PAIRINGKEYREADWRITE}
+\end{figure}
+
+
+\subsubsection{\textit{I_Config_*} execution}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{%
+        \detokenize{img/FS_L3_I_CONFIG_READ_WRITE.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{I_Config_*}}
+    \label{ICONFIGREADWRITE}
+\end{figure}
+
+
+
+\clearpage
+\subsubsection{\textit{R_Config_*} handling}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{%
+        \detokenize{img/FS_L3_R_CONFIG_READ_WRITE_ERASE.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{R_Config_*}}
+    \label{RCONFIGREADWRITEERASE}
+\end{figure}
+
+
+\subsubsection{\textit{R_Mem_Data_*} handling}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{%
+        \detokenize{img/FS_L3_R_MEM_DATA_READ_WRITE_ERASE.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{R_Mem_Data_*}}
+    \label{RMEMDATAREADWRITEERASE}
+\end{figure}
+
+
+\clearpage
+\subsubsection{\textit{MCounter_*} execution}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{%
+        \detokenize{img/FS_L3_MCOUNTER_COMMANDS.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{MCounter_*}}
+    \label{MCOUNTERCOMMANDS}
+\end{figure}
+
+Monotonic counters are stored in \PartName{} Flash Memory (see section \ref{sec:Memory Layout}).
+
+Each monotonic counter uses two sectors (2 x 512 byte). First one is primary (A) and second is shadow (B).
+First 4 bytes in sectors are used as 32bit value $V$ of counter and rest of the space is used as bit field initialized to all "1" (ones).
+Shadow sector B is initialized as erased (all bits to 1) and is used only once per 4064 counter updates when there is need to erase sector A.
+Index of highest zero bit within a bit field in sector A is $i$ (0 to 4063).
+
+Value of the monotonic counter is given as:
+
+\begin{equation}
+    Counter Value = V - i
+\end{equation}
+
+\pagebreak
+An example is shown in following figure:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{%
+        \detokenize{img/FS_MCOUNTER_LAYOUT_EXAMPLE.pdf}%
+    }
+    \caption{Example of Monotonic counter Memory layout.}
+    \label{MCOUNTERLAYOUT}
+\end{figure}
+
+In the example above, the value of monotonic counter is given as:
+
+\begin{equation}
+    i = 4035
+\end{equation}
+
+\begin{equation}
+    V = \mathrm{0x00186A0} == 100000
+\end{equation}
+
+\begin{equation}
+    Counter Value = 100000 - 4035 = 95965
+\end{equation}
+
+\subsubsection*{Counters startup init}
+
+During boot sequence FW checks consistency of all counters and decide which of them is valid and enabled.
+
+It performs following steps:
+\begin{enumerate}
+    \item{Verify A value is not 0xFFFFFFFF}
+    \item{Verify bit field is row of zeroes and continue row of ones}
+    \item{Make counter enabled and continue checking next one}
+\end{enumerate}
+
+Any verification failure cause continue by sector B checking :
+\begin{enumerate}
+    \item{Verify B value is not 0xFFFFFFFF}
+    \item{Verify bit field row of ones only}
+    \item{Update sector A by correct value}
+    \item{Verify sector A has correct value}
+    \item{Make counter enabled and continue checking next one}
+\end{enumerate}
+
+Any verification failure cause counter disabled and continue checking next one.
+
+Note: Post manufacturing, all bits of sectors A and B are in 1. Thus, $V$ is 0xFFFFFFFF which means disabled counter.
+
+\subsubsection*{Counter Init}
+
+When CPU executes the \TsApiCmd{MCounter_Init} \LLLCMD{}, it performs following steps:
+\begin{enumerate}
+    \item{Erase sector B}
+    \item{Verify sector B is erased}
+    \item{Erase sector A}
+    \item{Verify sector A is erased}
+    \item{Write \TsApiCmdFld{MCOUNTER_VAL} to sector A (u32 value on the begin)}
+    \item{Verify the value is set}
+\end{enumerate}
+
+Any verification failure cause return \TsApiCmdFld{INIT_FAIL} and counter disabled.
+
+\subsubsection*{Counter Update}
+
+When CPU FW executes \TsApiCmd{MCounter_Update}, CPU reads, writes or erases sectors A and
+B of the Monotonic counter given by \TsApiCmdFld{MCOUNTER_INDEX} field as shown in the
+following Figure:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{%
+        \detokenize{img/FS_L3_MCOUNTER_UPDATE.pdf}%
+    }
+    \caption{Execution of \TsApiCmd{MCounter_Update}}
+    \label{MCOUNTERUPDATE}
+\end{figure}
+
+\subsubsection*{Counter Read}
+
+When CPU FW executes \TsApiCmd{MCounter_Read}, it executes following steps:
+
+\begin{enumerate}
+    \item{Verify counter is enabled}
+    \item{Read the sector A}
+    \item{Compute the value}
+    \item{Return counter value in \TsApiCmdFld{MCOUNTER_VAL}.}
+\end{enumerate}
+
+Any verification failure cause return \TsApiCmdFld{RESULT}=\TsApiCmdFld{COUNTER_INVALID}.

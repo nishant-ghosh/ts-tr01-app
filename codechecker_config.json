@@ -1,0 +1,9 @@
+{
+    "analyze": [
+        "--enable=profile:security",
+        "--skip=codechecker.skip",
+        "--disable=clang-diagnostic-reserved-identifier",
+        "--disable=bugprone-reserved-identifier",
+        "--disable=alpha.core.CastToStruct"
+    ]
+}

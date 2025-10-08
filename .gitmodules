@@ -1,0 +1,3 @@
+[submodule "ts-tr01-sdk"]
+	path = ts-tr01-sdk
+	url = ../ts-tr01-sdk

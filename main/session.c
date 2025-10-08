@@ -1,0 +1,173 @@
+/**
+ * @file session.c
+ * @author Tropic Square
+ * @brief Session control source file 
+ * 
+ * @license For the license see file LICENSE.txt file in the root directory of this source tree.
+ */
+
+#include "common.h"
+#include "session.h"
+#include "api.h"
+#include "tropic01_application_co.h"
+#include "cfg.h"
+#include "cpb.h"
+#include "edb.h"
+#include "kdb.h"
+#include "macandd.h"
+#include "scb.h"
+#include "spect.h"
+#include "cmd_l3.h"
+#include "secchnl.h"
+#include "mbist.h"
+
+#include "log.h"
+LOG_DEF("CPB");
+
+typedef struct {
+    u32 cmd:8;
+    u32 dcoix:4; /**< DCOIX 0 - CPU, 1 - MACANDD, 2 - SPECT */
+    u32 dlsb:4;
+    u32 valid_bytes:4; /**< number of valid bytes in UAP word (1..4) */
+    u32 co_offset:12;
+} __PACK session_setup_t;
+
+#define _NO_DLSB 0xf
+
+static const session_setup_t SESSION_SETUP[] = {
+    {TS_L3_PING,              0, _NO_DLSB, 1, APPLICATION_CO_CFG_UAP_PING_ADDR},
+    {TS_L3_PAIRING_KEY_WRITE, 0,        0, 4, APPLICATION_CO_CFG_UAP_PAIRING_KEY_WRITE_ADDR},
+    {TS_L3_PAIRING_KEY_READ,  0,        0, 4, APPLICATION_CO_CFG_UAP_PAIRING_KEY_READ_ADDR},
+    {TS_L3_PAIRING_KEY_INVALIDATE, 0,   0, 4, APPLICATION_CO_CFG_UAP_PAIRING_KEY_INVALIDATE_ADDR},
+    {TS_L3_R_CONFIG_WRITE,    0,        9, 1, APPLICATION_CO_CFG_UAP_R_CONFIG_WRITE_ERASE_ADDR},
+    {TS_L3_R_CONFIG_READ,     0,        8, 2, APPLICATION_CO_CFG_UAP_R_CONFIG_READ_ADDR},
+    {TS_L3_R_CONFIG_ERASE,    0, _NO_DLSB, 1, APPLICATION_CO_CFG_UAP_R_CONFIG_WRITE_ERASE_ADDR},
+    {TS_L3_I_CONFIG_WRITE,    0,        8, 2, APPLICATION_CO_CFG_UAP_I_CONFIG_WRITE_ADDR},
+    {TS_L3_I_CONFIG_READ,     0,        8, 2, APPLICATION_CO_CFG_UAP_I_CONFIG_READ_ADDR},
+    {TS_L3_R_MEM_DATA_WRITE,  0,        7, 4, APPLICATION_CO_CFG_UAP_R_MEM_DATA_WRITE_ADDR},
+    {TS_L3_R_MEM_DATA_READ,   0,        7, 4, APPLICATION_CO_CFG_UAP_R_MEM_DATA_READ_ADDR},
+    {TS_L3_R_MEM_DATA_ERASE,  0,        7, 4, APPLICATION_CO_CFG_UAP_R_MEM_DATA_ERASE_ADDR},
+    {TS_L3_RANDOM_VALUE_GET,  0, _NO_DLSB, 1, APPLICATION_CO_CFG_UAP_RANDOM_VALUE_GET_ADDR},
+    {TS_L3_ECC_KEY_GENERATE,  2,        3, 4, APPLICATION_CO_CFG_UAP_ECC_KEY_GENERATE_ADDR},
+    {TS_L3_ECC_KEY_STORE,     2,        3, 4, APPLICATION_CO_CFG_UAP_ECC_KEY_STORE_ADDR},
+    {TS_L3_ECC_KEY_READ,      2,        3, 4, APPLICATION_CO_CFG_UAP_ECC_KEY_READ_ADDR},
+    {TS_L3_ECC_KEY_ERASE,     2,        3, 4, APPLICATION_CO_CFG_UAP_ECC_KEY_ERASE_ADDR},
+    {TS_L3_ECDSA_SIGN,        2,        3, 4, APPLICATION_CO_CFG_UAP_ECDSA_SIGN_ADDR},
+    {TS_L3_EDDSA_SIGN,        2,        3, 4, APPLICATION_CO_CFG_UAP_EDDSA_SIGN_ADDR},
+    {TS_L3_MCOUNTER_INIT,     0,        2, 4, APPLICATION_CO_CFG_UAP_MCOUNTER_INIT_ADDR},
+    {TS_L3_MCOUNTER_UPDATE,   0,        2, 4, APPLICATION_CO_CFG_UAP_MCOUNTER_UPDATE_ADDR},
+    {TS_L3_MCOUNTER_GET,      0,        2, 4, APPLICATION_CO_CFG_UAP_MCOUNTER_GET_ADDR},
+    {TS_L3_MAC_AND_DESTROY,   1,        5, 4, APPLICATION_CO_CFG_UAP_MAC_AND_DESTROY_ADDR},
+    {0,0,0,0,0}
+};
+
+static ts_bool _session_ready;
+
+void session_init(void)
+{
+    _session_ready = TS_FALSE;
+}
+
+void session_update_privileges(u8 session_id)
+{
+    const session_setup_t *ss;
+    int cpb_descriptor = 0;
+
+    OS_ASSERT(session_id < 4);
+
+    cpb_wakeup();
+    for (ss = SESSION_SETUP; ss->cmd != 0; ss++, cpb_descriptor++)
+    {
+        u32 value =  cfg_read_word(ss->co_offset);
+        u32 dmask = 0;
+
+        // mask out non existent bytes
+        if (ss->valid_bytes < 4)
+        {
+            value &= ~(UINT32_MAX << (ss->valid_bytes << 3));
+        }
+
+        // Transform value from CFG_UAP_ format to CPB format
+        value = (value >> session_id);
+        
+        if (ss->dlsb == _NO_DLSB)
+        {   // simple command which does not use regions
+            if (value & 0x01)
+                dmask = 0xFF;
+        }
+        else
+        {
+            if (value & 0x00000001)
+                dmask |= 0x01;
+            if (value & 0x00000100)
+                dmask |= 0x02;
+            if (value & 0x00010000)
+                dmask |= 0x04;
+            if (value & 0x01000000)
+                dmask |= 0x08;
+        }
+
+        cpb_set_descriptor(cpb_descriptor, (ss->cmd << CPB_DESCRIPTOR_MEM_DID_POS)
+                                         | (ss->dlsb << CPB_DESCRIPTOR_MEM_DLSB_POS)
+                                         | (ss->dcoix << CPB_DESCRIPTOR_MEM_DCOIX_POS)
+                                         | (dmask << CPB_DESCRIPTOR_MEM_DMASK_POS) );
+    }
+    cpb_suspend();
+}
+
+void session_open(u8 session_id)
+{
+    session_update_privileges(session_id);
+    _session_ready = TS_TRUE;
+}
+
+void session_wakeup(void)
+{
+    edb_wakeup();
+    kdb_wakeup();
+    scb_wakeup();
+    // NOTE: spect_wakeup() used on demand later
+}
+
+void session_suspend(void)
+{
+    edb_suspend();
+    kdb_suspend();
+    scb_suspend();
+    spect_suspend();
+    macandd_suspend();
+}
+
+void session_close(void)
+{
+    _session_ready = TS_FALSE;
+
+    cpb_clear_descriptors();
+    secchnl_reset();
+    cmd_l3_reset();
+    macandd_reset();
+    session_suspend();
+
+    // clear all sensitive data using MBIST
+    mbist_erase(MBIST_CHN_SPECT_DRAM_IN | MBIST_CHN_SPECT_DRAM_OUT | MBIST_CHN_SPECT_RF_0 | MBIST_CHN_SPECT_RF_1
+              | MBIST_CHN_CPB_CMD_BUF | MBIST_CHN_CPB_RES_BUF | MBIST_CHN_FSS_RAM_BUF);
+}
+
+ts_bool session_ready(void)
+{
+    return _session_ready;
+}
+
+ts_bool session_mode_cpb(u8 cmd)
+{
+    const session_setup_t *ss;
+
+    for (ss = SESSION_SETUP; ss->cmd != 0; ss++)
+    { 
+        if (ss->cmd == cmd)
+        {   // we found command setup
+            return ((ss->dcoix == 0) ? TS_FALSE : TS_TRUE);
+        }
+    }
+    return TS_FALSE;
+}

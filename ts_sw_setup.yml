@@ -1,0 +1,20 @@
+drawio 19.0.3
+plantuml 1.2021.10
+texlive 2022
+inkscape 1.2.1
+ordt 230321.02
+
+riscv-toolchain 20220524-1
+openocd v0.11.0
+cmake 3.23.2
+cppcheck 2.6
+srecord 1.64
+ts-spect-compiler v0.7
+ts-hw-scripts v0.47
+ts-synthesis-flow v1.6
+ts-latex-lib v0.20
+ts-python-env 0.6
+
+tve 1.7
+
+doxygen 1.10.0

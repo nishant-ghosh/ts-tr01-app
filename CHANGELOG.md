@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2025-07-16
+
+### Changed
+- Added multiple null-pointer and other checks for function parameters 
+- Multiple cosmetic changes and refactoring
+- Clear FLASH RAM buffer after encrypted write command
+
+### Fixed
+- `MMACANDD` reset took 20ms waiting to timeout (now instant)
+- `printf()` one byte buffer overflow (when filled)
+- `os_delay()` could be skipped on timer overflow (once in 49 days of running)
+
+## [0.5.0] - 2025-07-03
+
+### Changed
+- Allow EdDSA sing L3 command with empty message 
+- add use of MBIST for clear peripheral memories when session closed or alarm
+
+### Fixed
+- respond with `GEN_ERR` status to L3 command with invalid length
+- `TS_L2_STARTUP_REQ_STARTUP_ID_MAINTENANCE_REBOOT` returns `RESP_DISABLED` when disabled by CO
+
+
+## [0.4.0] - 2025-06-13
+
+### Changed
+
+- Power optimization, idle down below 2mA and sleep below 1mA.
+
+### Fixed
+
+- Missing FLASH trim after wake-up from sleep.
+- Get log request returns zeros when the log is disabled.
+
+## [0.3.1] - 2025-05-09
+
