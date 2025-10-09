@@ -11,6 +11,11 @@
 
 #include "type.h"
 #include "msg.h"
+#include "api.h"
+
+/** 
+ * @note Function prototypes of this module are auto-generated in "api.h" content. 
+ */
 
 #endif // ! TS_L2_H
 

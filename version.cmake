@@ -12,11 +12,9 @@ execute_process(COMMAND git describe --tags --abbrev=0  OUTPUT_VARIABLE GIT_TAG)
 string(SUBSTRING ${GIT_TAG} 1 -1 GIT_TAG)
 string(REPLACE "." ";" VERSION_LIST ${GIT_TAG})
 
-# temporary hack :
-# v1.0.1 is only for packager change, so keep compiler directives to get the same binary
-set(VERSION_MAJOR "1")
-set(VERSION_MINOR "0")
-set(VERSION_PATCH "0")
+list(GET VERSION_LIST 0 VERSION_MAJOR)
+list(GET VERSION_LIST 1 VERSION_MINOR)
+list(GET VERSION_LIST 2 VERSION_PATCH)
 
 # Compute the version number for external identification and official FW versioning
 # NOTE: the format should allow to simple compare versions using integer operation

@@ -1,6 +1,6 @@
-// GENERATED ON 2025-06-18 11:21:50.550301
+// GENERATED ON 2025-08-09 09:00:50.810735
 // BY API_GENERATOR VERSION 1.7
-// INPUT FILE: 561BB2C37494B1FD939517827E80B5BE89F64C85A2CE5B060AB2FE00424452C3
+// INPUT FILE: 9CF2A59F9B6E0743DC728418568F484547B5FF3523B77846793EAD107CEE1B39
 //
 // Copyright 2024 TropicSquare
 // SPDX-License-Identifier: Apache-2.0
@@ -12,10 +12,7 @@
 
 
 /********************************* Get_Info_Req ********************************
- * Request to obtain information about TROPIC01. The type of information obtained is distinguished by OBJECT_ID.
- * 
- * NOTE: If Start-up mode is active, TROPIC01 executes the immutable FW. Any version identification then has the highest bit set to 1.
- * SPECT_FW_VERSION then returns a dummy value of 0x80000000 because the SPECT FW is part of the immutable FW.
+ * Request to obtain information about TROPIC01.
 *******************************************************************************/
 
 // Obtain information about TROPIC01
@@ -33,14 +30,14 @@ typedef struct {
     /*
     The Identifier of the requested object.
     */
-    # define TS_L2_GET_INFO_REQ_OBJECT_ID_X509_CERTIFICATE 0 // The X.509 Certificate Store read from I-Memory and signed by Tropic Square.
-    # define TS_L2_GET_INFO_REQ_OBJECT_ID_CHIP_ID 1 // The chip ID - the chip silicon revision and unique device ID (max length of 128B).
-    # define TS_L2_GET_INFO_REQ_OBJECT_ID_RISCV_FW_VERSION 2 // The RISCV current running FW version (4 Bytes)
-    # define TS_L2_GET_INFO_REQ_OBJECT_ID_SPECT_FW_VERSION 4 // The SPECT FW version (4 Bytes)
-    u8 block_index; // The index of the 128 Byte long block to request
+    # define TS_L2_GET_INFO_REQ_OBJECT_ID_X509_CERTIFICATE 0 // The X.509 Certificate Store (object size 3840B).
+    # define TS_L2_GET_INFO_REQ_OBJECT_ID_CHIP_ID 1 // The chip ID - the chip silicon revision and unique device ID (object size 128B).
+    # define TS_L2_GET_INFO_REQ_OBJECT_ID_RISCV_FW_VERSION 2 // Current version of RISC-V FW (object size 4B)
+    # define TS_L2_GET_INFO_REQ_OBJECT_ID_SPECT_FW_VERSION 4 // Current version of SPECT FW (object size 4B)
+    u8 block_index; // The index of the 128B long block to request.
     /*
-    In case the requested object is larger than 128B use chunk number.
-    First chunk has index 0 and maximum value is 29 for 3840B Certificate Store .
+    X509_CERTIFICATE: index of the 128B certificate block 0 - 29
+    CHIP_ID, *_FW_VERSION: do not care
     */
 } __attribute__((__packed__)) ts_l2_get_info_req_input_t;
 
@@ -167,16 +164,17 @@ typedef struct {
 ts_l2_result_t ts_l2_startup_req(ts_l2_startup_req_output_t *output, ts_l2_startup_req_input_t *input, ts_l2_len_t input_len);
 
 /********************************* Get_Log_Req *********************************
- * Get log from FW running on RISCV CPU.
+ * Get debug log message (for internal development purpose only).
+ * Note: Logging is irreversibly disabled in CFG_DEBUG[FW_LOG_EN] during provisioning.
 *******************************************************************************/
 
-// Get FW log
+// Get debug log message
 #define TS_L2_GET_LOG_REQ 0xa2
 
 typedef struct {
-    u8 log_msg[255]; // Log message
+    u8 log_msg[252]; // Debug log message
     /*
-    Log message of RISCV FW.
+    Debug log message
     */
 } __attribute__((__packed__)) ts_l2_get_log_req_output_t;
 

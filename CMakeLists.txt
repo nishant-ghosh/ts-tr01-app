@@ -29,7 +29,7 @@ set (OPT "-Os \
          -fdata-sections \
          -fomit-frame-pointer")
 
-# Target memory configuration (by default ROM)
+# Target memory configuration (by default IRAM)
 if(NOT DEFINED MEMORY)
     set (MEMORY "RAM")
 endif()
@@ -47,13 +47,11 @@ elseif(${MEMORY} STREQUAL "ALLIRAM")
     # link everything to IRAM, testing purposes, unlimited access to DRAM
     set(LINKER_SCRIPT linker_script_alliram.ld)
     set(TARGET_NAME "${TARGET_NAME}_iram")
-    add_definitions(-DTEST_MBIST_ENABLE=1)  # works only with "-DCMD_TEST_ENABLE=1"
 
 elseif(${MEMORY} STREQUAL "ALLDRAM")
     # link everything to DRAM, testing purposes, unlimited access to IRAM
     set(LINKER_SCRIPT linker_script_alldram.ld)
     set(TARGET_NAME "${TARGET_NAME}_dram")
-    add_definitions(-DTEST_MBIST_ENABLE=1) # works only with "-DCMD_TEST_ENABLE=1"
 
 else()
     message(FATAL_ERROR "unknown MEMORY \"${MEMORY}\"")
@@ -80,12 +78,6 @@ add_definitions(
     -DTS_LOG_LEVEL=4
     -DDEBUG_BUFFER_SIZE=2048
 )
-
-if (DEFINED CMD_TEST_ENABLE)
-    add_definitions(
-        -DCMD_TEST_ENABLE
-    )
-endif()
 
 ###################################################################################################
 # Project setup

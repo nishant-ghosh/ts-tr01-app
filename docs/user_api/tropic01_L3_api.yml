@@ -215,7 +215,7 @@ commands:
             description_long: The data stream to be written in the slot specified in the UDATA_SLOT L3 field.
             type: u8
             min_size: 1
-            max_size: 444
+            max_size: 475
         output: []
 
   #################################################################################################

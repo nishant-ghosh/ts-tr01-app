@@ -1,8 +1,12 @@
 /**
  * @file secchnl.h
  * @author Tropic Square
- * @brief  Secure channel handling module header file.
+ * @brief Secure channel handling module interface.
  * 
+ * @details This module provides APIs for managing a secure communication channel,
+ * including encryption, decryption, command processing, and secure buffer access.
+ * 
+ *
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.
  */
 
@@ -12,7 +16,10 @@
 #include "common.h"
 #include "scb.h"
 
-/** @brief Define maximal length including padding without TAG (command + padding + data). */
+/**
+ * @brief Define maximal length including padding without TAG (command with padding + data).
+   @note Value equals current biggest L3 structure ts_l3_eddsa_sign_input_t 
+*/
 #define SECCHNL_MAX_DATA_LEN (16+4096)
 
 /**
@@ -23,52 +30,186 @@
  */
 #define SECCHNL_PADDING_SIZE  (1)
 
+
+/**
+ * @brief Initialize secure channel with a given buffer length.
+ * 
+ * @param[in] len Total buffer length to initialize the secure channel with.
+ * @return `TS_TRUE` if initialization succeeded, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_init(size_t len);
-void secchnl_get_tpub(u8 *tpub);
+
+/**
+ * @brief Retrieve current public key (TPUB).
+ * 
+ * @param[out] tpub Buffer to store the TPUB. Must be of appropriate length.
+ */
+void secchnl_get_tpub(u8 tpub[SCB_KEY_SIZE]);
+
+/**
+ * @brief Get the current message authentication tag.
+ * 
+ * @param[out] dest Destination buffer for the tag.
+ */
 void secchnl_get_tag(u8 *dest);
-u8   secchnl_get_cmd(void);
+
+/**
+ * @brief Get the current secure channel command byte.
+ * 
+ * @return The command byte received over the secure channel.
+ */
+u8 secchnl_get_cmd(void);
+
+/**
+ * @brief Write data to the secure channel buffer.
+ * 
+ * @param[in] data   Pointer to the data to write.
+ * @param[in] offset Offset within the buffer to start writing.
+ * @param[in] len    Length of the data to write.
+ * 
+ * @return `TS_TRUE` if data was written successfully, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_write(u8 *data, size_t offset, size_t len);
+
+/**
+ * @brief Detect access to secure channel buffer.
+ *
+ * The access will be stored in internal context.
+ * 
+ * @return `TS_TRUE` if access detected successfully, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_detect_access(void);
+
+/**
+ * @brief Decrypt data in the secure channel buffer.
+ * 
+ * @return `TS_TRUE` if decryption was successful, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_decrypt(void);
+
+/**
+ * @brief Encrypt data in the secure channel buffer.
+ * 
+ * @return `TS_TRUE` if encryption was successful, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_encrypt(void);
 
 /**
  * @brief Use CPB buffer for result data encryption.
+ *
  * @param[in] len Size of valid data in CPB buffer.
  */
 void secchnl_cpb_result(size_t len);
 
+/**
+ * @brief Provide result data to be encrypted and sent.
+ * 
+ * @param[in] data Pointer to result data.
+ * @param[in] len  Length of the data.
+ * 
+ * @return `TS_TRUE` on success, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_result_data(u8 *data, size_t len);
+
+/**
+ * @brief Set the result code for the current secure command.
+ * 
+ * @param[in] result_code Result code to set.
+ */
 void secchnl_result_code(u8 result_code);
+
+/**
+ * @brief Read encrypted result data from the buffer.
+ * 
+ * @param[out] dest   Destination buffer.
+ * @param[in] offset  Offset to start reading from.
+ * @param[in] len     Number of bytes to read.
+ * 
+ * @return `TS_TRUE` if read was successful, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_result_read(u8 *dest, size_t offset, size_t len);
+
+/**
+ * @brief Get the length of the encrypted result data.
+ * 
+ * @return Length in bytes of result data.
+ */
 size_t  secchnl_result_len(void);
+
+
+/**
+ * @brief Check if access to the secure result buffer is allowed.
+ * 
+ * @return `TS_TRUE` if access is allowed, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_access_ok(void);
+
+/**
+ * @brief Reset the secure channel state.
+ */
 void secchnl_reset(void);
 
 /**
- * @brief To be called after L3 command finished.
- * Does NONCE increment and other needed cleanups to next L3 command get working.
+ * @brief Finalize the current L3 command.
+ * 
+ * @details Should be called after an L3 command completes to increment the NONCE
+ * and perform necessary state cleanup.
  */
+
 void secchnl_done(void);
 
-// get decrypted data pointer
+/**
+ * @brief Get pointer to decrypted data buffer.
+ * 
+ * @return Pointer to the decrypted data.
+ */
 u8  *secchnl_get_data_ptr(void);
+
+
+/**
+ * @brief Get length of decrypted data.
+ * 
+ * @return Length in bytes of the decrypted data (without TAG).
+ */
 size_t  secchnl_get_data_len(void);
+
+/**
+ * @brief Get current secure channel NONCE.
+ * 
+ * @return NONCE value used in the secure session.
+ */
 inline u32 secchnl_get_nonce(void) { return scb_nonce_get(); }
+
+/**
+ * @brief Get pointer to internal hash buffer.
+ * 
+ * @return Pointer to hash data used internally.
+ */
 u8 *secchnl_get_hash_ptr(void);
 
 /**
- * @brief Set mode to HW access to CPB buffer.
- * For current command expect result data to be prepared in CPB buffer by HW.
+ * @brief Enable hardware access mode to the CPB buffer.
+ * 
+ * @details Used when result data is prepared directly by hardware in the CPB buffer.
  */
 void secchnl_set_cpb_mode(void);
 
 /**
- * @brief Get last error code.
+ * @brief Retrieve the last error code from secure channel operations.
+ * 
+ * @return Error code as a byte.
  */
 u8 secchnl_get_err_code(void);
 
-u32 secchnl_spect_version(void);
+/**
+ * @brief Perform secure channel handshake using public key.
+ * 
+ * @param[in]  pkey_index Index of the peer's public key.
+ * @param[out] e_hpub     Buffer to receive the encrypted host public key.
+ *                        Must be `SCB_KEY_SIZE` bytes long.
+ * 
+ * @return `TS_TRUE` if handshake succeeded, `TS_FALSE` otherwise.
+ */
 ts_bool secchnl_handshake(u8 pkey_index, u8 e_hpub[SCB_KEY_SIZE]);
 
 #endif // ! SECCHNL_H

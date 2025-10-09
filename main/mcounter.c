@@ -22,15 +22,17 @@ LOG_DEF("MCNT");
   #error "unsupported FLASH_SECTOR_SIZE code update needed"
 #endif // FLASH_SECTOR_SIZE != 512
 
-#if (MCOUNTER_MAX > 31)
-  #error "unsupported MCOUNTER_MAX > 31, code update needed"
-#endif // MCOUNTER_MAX > 31
+#if (MCOUNTER_ID_MAX > 31)
+  #error "unsupported MCOUNTER_ID_MAX > 31, code update needed"
+#endif // MCOUNTER_ID_MAX > 31
 
 // we use 2 sectors per counter to be able do safe erase operation
 // in case erase is needed we update shadow sector first to have backup and then update main sector
 #define MCOUNTER_ADDRESS(id) (LAYOUT_FLASH_ADDR_MONOTONIC_COUNTERS + ((id) << 10))
 #define MCOUNTER_ADDRESS_SHADOW(id) (MCOUNTER_ADDRESS(id) + FLASH_SECTOR_SIZE)
 #define _BIT_WORDS (FLASH_SECTOR_SIZE/sizeof(u32) - 1)
+
+
 
 typedef struct {
     /** @brief Base value from which is number of bits subtracted. */
@@ -42,10 +44,10 @@ static u32 enabled_mask = 0; /** @brief All counters disabled by default. */
 
 static ts_bool _id_valid(mcounter_id_t id)
 {
-    if ((id > MCOUNTER_MAX)
-  #if MCOUNTER_MIN > 0
-     || (id < MCOUNTER_MIN)
-  #endif // MCOUNTER_MIN > 0
+    if ((id > MCOUNTER_ID_MAX)
+  #if MCOUNTER_ID_MIN > 0
+     || (id < MCOUNTER_ID_MIN)
+  #endif // MCOUNTER_ID_MIN > 0
      )
     {
         return TS_FALSE;
@@ -75,7 +77,7 @@ static ts_bool _empty(u32 *buf, size_t size)
 
     for (size_t i=0; i<size; i++)
     {
-        if (buf[i] != UINT32_MAX)
+        if (buf[i] != MCOUNTER_EMPTY_VALUE)
         {
             return TS_FALSE;
         }
@@ -103,11 +105,10 @@ static ts_bool _check_bit_field(u32 *buf, size_t size)
 
         for (b=0; b<32; b++)
         {
-            if ((buf[i] & (1UL<<b)) == 0)
-            {
-                continue;
+            if ((buf[i] & (1UL<<b)) != 0)
+            {   // found beginning of row of "1"
+                break;
             }
-            break;
         }
         for ( ; b<32; b++)
         {   // rest of the bits must be filled by '1'
@@ -122,7 +123,7 @@ static ts_bool _check_bit_field(u32 *buf, size_t size)
     // rest of the words must be filled by '1'
     for ( ; i<size; i++)
     {
-        if (buf[i] != UINT32_MAX)
+        if (buf[i] != MCOUNTER_EMPTY_VALUE)
         {
             return TS_FALSE;
         }
@@ -130,11 +131,11 @@ static ts_bool _check_bit_field(u32 *buf, size_t size)
     return TS_TRUE;
 }
 
-static u32 _cnt_cleared_bits(u32 *buf, size_t size)
+static u32 _cnt_cleared_bits(mcounter_t *c)
 {
+    u32 *buf = c->bits;
+    size_t size = (sizeof(c->bits) >> 2);  // number of words
     u32 n = 0;
-
-    size >>= 2; // bytes to words
     
     for (u32 i=0; i<size; i++)
     {
@@ -143,23 +144,25 @@ static u32 _cnt_cleared_bits(u32 *buf, size_t size)
             n+=32;
             continue;
         }
+        // count leading zeros in word
+        // Note: we dont use __builtin_clz(), because uses more code memory
         for (u32 b=0; b<32; b++)
         {
-            if ((buf[i] & (1UL<<b)) == 0)
+            if ((buf[i] & (1UL<<b)) != 0)
             {
-                n++;
-                continue;
+                break;
             }
-            break;
+            n++;
         }
         break;
     }
     return (n);
 }
 
-static u32 _clear_next_bit(u32 *buf, size_t size)
+static u32 _clear_next_bit(mcounter_t *c)
 {   // returns offset in words which should be written
-    size >>= 2; // bytes to words
+    u32 *buf = c->bits;
+    size_t size = (sizeof(c->bits) >> 2); // number of words
 
     for (u32 i=0; i<size; i++)
     {
@@ -169,12 +172,11 @@ static u32 _clear_next_bit(u32 *buf, size_t size)
         }
         for (u32 b=0; b<32; b++)
         {
-            if ((buf[i] & (1UL<<b)) == 0)
+            if ((buf[i] & (1UL<<b)) != 0)
             {
-                continue;
+                buf[i] &= ~(1UL<<b);
+                return (i+1);
             }
-            buf[i] &= ~(1UL<<b);
-            return (i+1);
         }
     }
     return (0);
@@ -182,7 +184,7 @@ static u32 _clear_next_bit(u32 *buf, size_t size)
 
 static ts_bool _counter_valid(mcounter_t *c)
 {
-    if (c->base == UINT32_MAX)
+    if (c->base == MCOUNTER_EMPTY_VALUE)
     {
         return TS_FALSE; // counter is not initialized
     }
@@ -263,7 +265,7 @@ ts_bool mcounter_main_init(void)
     mcounter_id_t id;
     mcounter_t c;
 
-    for (id=MCOUNTER_MIN; id<=MCOUNTER_MAX; id++)
+    for (id=MCOUNTER_ID_MIN; id<=MCOUNTER_ID_MAX; id++)
     {
         u32 addr = MCOUNTER_ADDRESS(id);
 
@@ -317,7 +319,7 @@ mcounter_result_e mcounter_init(mcounter_id_t id, u32 value)
         return MCOUNTER_FAILED;
     }
     // cant use 0xFFFFFFFF value because it means "empty counter"
-    if (value == UINT32_MAX)
+    if (value == MCOUNTER_EMPTY_VALUE)
     {
         return MCOUNTER_FAILED;
     }
@@ -367,7 +369,7 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
         return MCOUNTER_COUNTER_INVALID;
     }
     
-    value = c.base - _cnt_cleared_bits(c.bits, sizeof(c.bits));
+    value = c.base - _cnt_cleared_bits(&c);
 
     if (value == 0)
     {
@@ -377,7 +379,7 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
     {
         return MCOUNTER_COUNTER_INVALID; // counter overflow, maybe some HW error
     }
-    if ((offset = _clear_next_bit(c.bits, sizeof(c.bits))) == 0)
+    if ((offset = _clear_next_bit(&c)) == 0)
     {   // sector erase needed
         // this is the risky operation which must be managed as 'atomic'
         value--; // new value to be written
@@ -404,7 +406,7 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
     return MCOUNTER_OK;
 }
 
-mcounter_result_e mcounter_get(void *dest, mcounter_id_t id)
+mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id)
 {
     mcounter_t c;
     u32 addr;
@@ -432,7 +434,7 @@ mcounter_result_e mcounter_get(void *dest, mcounter_id_t id)
     }
 
     value = c.base;
-    value -= _cnt_cleared_bits(c.bits, sizeof(c.bits));
+    value -= _cnt_cleared_bits(&c);
     memcpy(dest, &value, sizeof(u32));
     return MCOUNTER_OK;
 }

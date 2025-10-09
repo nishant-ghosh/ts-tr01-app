@@ -1,0 +1,33 @@
+
+/**
+ * @file iconfig.h
+ * @brief I-config OTP access module header file.
+ * @author Tropic Square
+ * 
+ * @license For the license see file LICENSE.txt file in the root directory of this source tree.
+ */
+
+#ifndef ICONFIG_H
+#define ICONFIG_H
+
+#include "type.h"
+
+/**
+ * @brief Reads single word of I-Config from OTP.
+ *
+ * @param offset Word (not byte!) offset from start of I-Config in OTP.
+ * @returns I-Config word.
+ */
+u32 iconfig_read_word(u32 offset);
+
+/**
+ * @brief Write one bit to I-Config object.
+ *
+ * @param[in] offset CO address
+ * @param[in] bit to change from 1 to 0
+ */
+void iconfig_write_bit(u32 offset, u32 bit);
+
+
+#endif // ! ICONFIG_H
+

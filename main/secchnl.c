@@ -16,14 +16,12 @@
 #include "ptrng.h"
 #include "session.h"
 #include "api.h"
+#include "layout_otp_app.h"
 
 LOG_DEF("SECCHNL");
 
 #define _SECCHNL_ERR_TAG  2
 #define _SECCHNL_ERR_AUTH 3
-#define _SECCHNL_ERR_DATA 4
-
-#define TS_EPHEMERAL_KEY_SIZE (sizeof(((ts_l2_handshake_req_output_t *)0)->e_tpub))
 
 #if SCB_KEY_SIZE != 32
   #error "key size mismatch"
@@ -37,7 +35,7 @@ typedef struct {
     size_t data_len;
     size_t result_len;
     u8 command; // current command being processed
-    u8 error_code; // may be L2 or L3 result debending on situation
+    u8 error_code; // may be L2 or L3 result depending on situation
 } secchnl_context_t;
 
 static secchnl_context_t _ctx;
@@ -66,7 +64,7 @@ ts_bool secchnl_write(u8 *data, size_t offset, size_t len)
     return TS_TRUE;
 }
 
-void secchnl_get_tpub(u8 *tpub)
+void secchnl_get_tpub(u8 tpub[SCB_KEY_SIZE])
 {
     memcpy(tpub, _ctx.e_tpub, SCB_KEY_SIZE);
 }
@@ -110,7 +108,10 @@ ts_bool secchnl_decrypt(void)
 {   
     size_t ciphertext_len;
     
-    OS_ASSERT(_ctx.data_len >= SECCHNL_PADDING_SIZE + SCB_TAG_SIZE);
+    if (_ctx.data_len < SECCHNL_PADDING_SIZE + SCB_TAG_SIZE)
+    {
+        return TS_FALSE;
+    }
 
     ciphertext_len = _ctx.data_len - SCB_TAG_SIZE;
 
@@ -293,7 +294,7 @@ ts_bool secchnl_handshake(u8 pkey_index, u8 e_hpub[SCB_KEY_SIZE])
 
     secchnl_reset();
 
-    if (pkey_index > 3)
+    if (pkey_index >= LAYOUT_OTP_S_H_PUB_SLOTS)
     {
         return TS_FALSE;
     }

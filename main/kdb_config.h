@@ -1,6 +1,6 @@
 /**
  * @file kdb_config.h
- * @author Tropicsquare
+ * @author Tropic Square
  * @brief Key types and definitions distributed across Tropic01 system
           according to Tropic01 Functional specification.
  *

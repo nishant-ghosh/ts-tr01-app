@@ -10,7 +10,7 @@ Firmware for TROPIC01 chip.
 ├── build       # automatic created build destination
 ├── docs        # Doxygen documentation build system
 ├── scripts     # Build support scipts
-└── ts-sw-sdk   # main SDK
+└── ts-tr01-sdk # main SDK
 
 ```
 

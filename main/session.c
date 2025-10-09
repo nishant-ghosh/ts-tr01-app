@@ -24,6 +24,9 @@
 #include "log.h"
 LOG_DEF("CPB");
 
+#define _SESSIONS_MAX (4)
+
+
 typedef struct {
     u32 cmd:8;
     u32 dcoix:4; /**< DCOIX 0 - CPU, 1 - MACANDD, 2 - SPECT */
@@ -70,16 +73,23 @@ void session_init(void)
 
 void session_update_privileges(u8 session_id)
 {
-    const session_setup_t *ss;
-    int cpb_descriptor = 0;
+    int descriptor_index;
 
-    OS_ASSERT(session_id < 4);
+    OS_ASSERT(session_id < _SESSIONS_MAX);
 
     cpb_wakeup();
-    for (ss = SESSION_SETUP; ss->cmd != 0; ss++, cpb_descriptor++)
+    
+    for (descriptor_index = 0;  ; descriptor_index++)
     {
-        u32 value =  cfg_read_word(ss->co_offset);
-        u32 dmask = 0;
+        const session_setup_t *ss = &SESSION_SETUP[descriptor_index];
+        u32 value, dmask;
+
+        if (ss->cmd == 0)
+        {   // end of table
+            break;
+        }
+        value = cfg_read_word(ss->co_offset);
+        dmask = 0;
 
         // mask out non existent bytes
         if (ss->valid_bytes < 4)
@@ -93,24 +103,25 @@ void session_update_privileges(u8 session_id)
         if (ss->dlsb == _NO_DLSB)
         {   // simple command which does not use regions
             if (value & 0x01)
+            {
                 dmask = 0xFF;
+            }
         }
         else
         {
-            if (value & 0x00000001)
-                dmask |= 0x01;
-            if (value & 0x00000100)
-                dmask |= 0x02;
-            if (value & 0x00010000)
-                dmask |= 0x04;
-            if (value & 0x01000000)
-                dmask |= 0x08;
+            // each byte LSB in u32 represent one bit in 4-bit dmask
+            for (int i = 0; i < _SESSIONS_MAX; i++)
+            {
+                if (value & (1u << (i << 3)))
+                {
+                    dmask |= (1u << i);
+                }
+            }
         }
-
-        cpb_set_descriptor(cpb_descriptor, (ss->cmd << CPB_DESCRIPTOR_MEM_DID_POS)
-                                         | (ss->dlsb << CPB_DESCRIPTOR_MEM_DLSB_POS)
-                                         | (ss->dcoix << CPB_DESCRIPTOR_MEM_DCOIX_POS)
-                                         | (dmask << CPB_DESCRIPTOR_MEM_DMASK_POS) );
+        cpb_set_descriptor(descriptor_index, (ss->cmd << CPB_DESCRIPTOR_MEM_DID_POS)
+                                           | (ss->dlsb << CPB_DESCRIPTOR_MEM_DLSB_POS)
+                                           | (ss->dcoix << CPB_DESCRIPTOR_MEM_DCOIX_POS)
+                                           | (dmask << CPB_DESCRIPTOR_MEM_DMASK_POS) );
     }
     cpb_suspend();
 }
@@ -126,7 +137,7 @@ void session_wakeup(void)
     edb_wakeup();
     kdb_wakeup();
     scb_wakeup();
-    // NOTE: spect_wakeup() used on demand later
+    // NOTE: spect_wakeup() and macandd_wakeup() used on demand later
 }
 
 void session_suspend(void)

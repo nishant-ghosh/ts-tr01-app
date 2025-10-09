@@ -18,13 +18,6 @@
 #include "log.h"
 LOG_DEF("TLS");
 
-static u8 _buf[SPECT_DATA_CHUNK_SIZE];
-static u32 _received_size = 0;
-
-#if (SPECT_DATA_CHUNK_SIZE < SPECT_SHA512_CHUNK_SIZE)
-  #error "buffer too small"
-#endif // 
-
 ts_bool tls_init(void)
 {  
     cpb_init(TS_L3_RESULT_UNAUTHORIZED);
@@ -44,83 +37,6 @@ ts_bool _spect_task(void)
     spect_exec_cmd();
     return (spect_wait_done());
 }
-
-ts_bool tls_sha512_init(void)
-{
-    spect_op_init(SPECT_OP_ID_SHA512_INIT, 0);
-    _spect_task();
-    _received_size = 0;
-    return TS_TRUE;
-}
-
-void tls_sha512_update(u8 data[SPECT_SHA512_CHUNK_SIZE])
-{
-    spect_op_init(SPECT_OP_ID_SHA512_UPDATE, SPECT_SHA512_CHUNK_SIZE);
-    spect_write_dram_in(SPECT_INP_SHA512_DATA0, data, SPECT_SHA512_CHUNK_SIZE);
-    _spect_task();
-    _received_size += SPECT_SHA512_CHUNK_SIZE;
-}
-
-void tls_sha512_final(u8 hash[SPECT_HASH_SIZE], u8 *data, u8 len)
-{   // padding to 128B this way :
-    // 1) add byte 0x80 (SPECT_SHA512_PADDING_CHARACTER)
-    // 2) fill by 0x00 up to 128 - 16
-    // 3) rest 16 byte is length in bits (whole message size)
-    u32 msg_bit_size;
-
-    if (len > SPECT_SHA512_CHUNK_SIZE)
-    {
-        return; // 
-    }
-    memcpy(_buf, data, len);
-    // clear rest of buffer
-    memset(_buf + len, 0, SPECT_SHA512_CHUNK_SIZE-len);
-
-    msg_bit_size = (_received_size + len) << 3;
-
-    // LOG_DEBUG("s=%d", msg_bit_size);
-
-    if (len > (SPECT_SHA512_CHUNK_SIZE - (16+1)))
-    {   // need one more sha512_update block
-
-        // add the padding character if there is space for him
-        if (len < SPECT_SHA512_CHUNK_SIZE)
-        {
-           _buf[len] = SPECT_SHA512_PADDING_CHARACTER;
-        }
-        // process the block
-        tls_sha512_update(_buf);
-        // prepare the last chunk
-        memset(_buf, 0, SPECT_SHA512_CHUNK_SIZE);
-        // if there was not padding character in previous chunk, we add it now
-        if (len == SPECT_SHA512_CHUNK_SIZE)
-        {
-           _buf[0] = SPECT_SHA512_PADDING_CHARACTER;
-        }
-    }
-    else
-    {
-        _buf[len] = SPECT_SHA512_PADDING_CHARACTER;
-    }
-
-    // there is 16B space for length, we use only u32 value
-    // the number is BIG endian (it is SHA specification).
-    _buf[SPECT_SHA512_CHUNK_SIZE-1] = msg_bit_size & 0xFF;
-    _buf[SPECT_SHA512_CHUNK_SIZE-2] = (msg_bit_size >> 8) & 0xFF;
-    _buf[SPECT_SHA512_CHUNK_SIZE-3] = (msg_bit_size >> 16) & 0xFF;
-    _buf[SPECT_SHA512_CHUNK_SIZE-4] = (msg_bit_size >> 24) & 0xFF;
-
-    spect_op_init(SPECT_OP_ID_SHA512_FINAL, SPECT_SHA512_CHUNK_SIZE);
-    spect_write_dram_in(SPECT_INP_SHA512_DATA0, _buf, SPECT_SHA512_CHUNK_SIZE);
-    
-    memset(hash, 0, SPECT_HASH_SIZE);
-
-    if (_spect_task() == TS_TRUE)
-    {
-        spect_read_dram_out(hash, SPECT_OUT_SHA512_FINAL_DIGEST0, SPECT_HASH_SIZE);
-    }
-}
-
 
 static ts_bool _spect_x25519_process(u8 op, u8 *dest, u8 dest_len, u8 *src, u8 src_len)
 {
@@ -166,14 +82,14 @@ ts_bool tls_compute_x25519_sc_st_eh(u8 r3[SPECT_KEY_SIZE])
     return (_spect_x25519_process(SPECT_OP_ID_X25519_SC_ST_EH, r3, SPECT_KEY_SIZE, NULL, 0));
 }
 
-ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 *hash)
+ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 hash[SCB_HASH_SIZE])
 {
     ts_bool result;
     spect_write_dram_in(SPECT_INP_ECDSA_SIGN_SCH, hash, SCB_HASH_SIZE);
-    spect_write_dram_in(SPECT_INP_ECDSA_SIGN_SCN, (u8 *)&nonce, sizeof(u32));
+    spect_write_dram_in(SPECT_INP_ECDSA_SIGN_SCN, (u8 *)&nonce, sizeof(nonce));
 
     puf_wakeup();
-    result = spect_cpb_op_task(SPECT_OP_ID_ECDSA_SIGN, 48);
+    result = spect_cpb_op_task(SPECT_OP_ID_ECDSA_SIGN, SCB_HASH_SIZE + sizeof(nonce));
     puf_suspend();
 
     return (result);
@@ -185,14 +101,14 @@ ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 *hash)
 static inline ts_bool _eddsa_set_context(u32 nonce, u8 *hash)
 {
     spect_write_dram_in(SPECT_INP_EDDSA_SET_CONTEXT_SCH, hash, SCB_HASH_SIZE);
-    spect_write_dram_in(SPECT_INP_EDDSA_SET_CONTEXT_SCN, (u8 *)&nonce, sizeof(u32));
+    spect_write_dram_in(SPECT_INP_EDDSA_SET_CONTEXT_SCN, (u8 *)&nonce, sizeof(nonce));
     CHECK( spect_cpb_op_task(SPECT_OP_ID_EDDSA_SET_CONTEXT, 1));
     // init nonce
     CHECK( spect_cpb_op_task(SPECT_OP_ID_EDDSA_NONCE_INIT, 0));
     return TS_TRUE;
 }
 
-ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 *hash)
+ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 hash[SCB_HASH_SIZE])
 {
     u8 *p = ciphertext;
     size_t l = ciphertext_len;

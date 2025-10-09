@@ -6,10 +6,7 @@ commands:
   #################################################################################################
     description: Obtain information about TROPIC01
     description_long: |
-        Request to obtain information about TROPIC01. The type of information obtained is distinguished by OBJECT_ID.
-
-        NOTE: If Start-up mode is active, TROPIC01 executes the immutable FW. Any version identification then has the highest bit set to 1.
-        SPECT_FW_VERSION then returns a dummy value of 0x80000000 because the SPECT FW is part of the immutable FW.
+        Request to obtain information about TROPIC01.
 
     message_id: 0x01
     function:
@@ -19,28 +16,28 @@ commands:
               choices:
                 - name: X509_CERTIFICATE
                   value: 0x0
-                  description: The X.509 Certificate Store read from I-Memory and signed by Tropic Square.
+                  description: The X.509 Certificate Store (object size 3840B).
 
                 - name: CHIP_ID
                   value: 0x1
-                  description: The chip ID - the chip silicon revision and unique device ID (max length of 128B).
+                  description: The chip ID - the chip silicon revision and unique device ID (object size 128B).
 
                 - name: RISCV_FW_VERSION
                   value: 0x2
-                  description: The RISCV current running FW version (4 Bytes)
+                  description: Current version of RISC-V FW (object size 4B)
 
                 - name: SPECT_FW_VERSION
                   value: 0x4
-                  description: The SPECT FW version (4 Bytes)
+                  description: Current version of SPECT FW (object size 4B)
 
               type: u8
               size: 1
 
             - name: BLOCK_INDEX
-              description: The index of the 128 Byte long block to request
+              description: The index of the 128B long block to request.
               description_long: |
-                  In case the requested object is larger than 128B use chunk number.
-                  First chunk has index 0 and maximum value is 29 for 3840B Certificate Store .
+                  X509_CERTIFICATE: index of the 128B certificate block 0 - 29
+                  CHIP_ID, *_FW_VERSION: do not care
               type: u8
               size: 1
         output:
@@ -191,17 +188,17 @@ commands:
   #################################################################################################
   - name: Get_Log_Req
   #################################################################################################
-    description: Get FW log
+    description: Get debug log message
     description_long: |
-        Get log from FW running on RISCV CPU.
+        Get debug log message (for internal development purpose only).
+        Note: Logging is irreversibly disabled in CFG_DEBUG[FW_LOG_EN] during provisioning.
     message_id: 0xA2
     function:
         input: []
         output:
           - name: LOG_MSG
-            description: Log message
-            description_long: Log message of RISCV FW.
+            description: Debug log message
+            description_long: Debug log message
             min_size: 0
-            max_size: 255
+            max_size: 252
             type: u8
-

@@ -16,10 +16,21 @@
  * @brief Indexing counters 0..15.
  */
 ///@{
-#define MCOUNTER_MIN  0
-#define MCOUNTER_MAX 15
+#define MCOUNTER_ID_MIN  0
+#define MCOUNTER_ID_MAX 15
 ///@}
+typedef u8 mcounter_id_t;
 
+/**
+ * @name Counter exceptions
+ * @brief Value which mean "empty". 
+ * This is the only u32 value, which cant be set as counter value.
+ */
+#define MCOUNTER_EMPTY_VALUE  (UINT32_MAX)
+
+/**
+ * @name Result codes
+ */
 typedef enum {
     MCOUNTER_FAILED          = 0,
     MCOUNTER_OK              = 1,
@@ -30,7 +41,6 @@ typedef enum {
 
 } mcounter_result_e;
 
-typedef u8 mcounter_id_t;
 
 /**
  * @brief Main init function for all counters.
@@ -60,13 +70,21 @@ mcounter_result_e mcounter_init(mcounter_id_t id, u32 value);
 mcounter_result_e mcounter_update(mcounter_id_t id);
 
 /**
- * @brief Get counter value.
+ * @brief Retrieve the value of a specified counter.
  *
- * @param[in] id Counter id (0..15)
- * @param[out] dest Destination where to put counter value as u32.
- * @returns mcounter_result_e code.
+ * @param[out] dest Pointer to the destination buffer where the counter value
+ *                  will be stored as a 32-bit unsigned integer (`u32`).
+ *                  Declared as `u8*` to allow writing to potentially unaligned
+ *                  memory addresses.
+ * @param[in]  id   Counter identifier in the range 0–15.
+ *
+ * @return Result code of type ::mcounter_result_e indicating success or the
+ *         type of error encountered.
+ *
+ * @note This function writes the counter value in little-endian format unless
+ *       otherwise specified in the implementation.
  */
-mcounter_result_e mcounter_get(void *dest, mcounter_id_t id);
+mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id);
 
 #endif // ! MCOUNTER_H
 

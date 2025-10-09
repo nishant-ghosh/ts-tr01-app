@@ -7,6 +7,7 @@ add_executable(${TARGET}
     main.c
     cfg.c
     cmd_l3.c
+    iconfig.c
     mcounter.c
     pairing_key.c
     ts_l2.c

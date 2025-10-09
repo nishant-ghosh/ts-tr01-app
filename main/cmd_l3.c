@@ -40,11 +40,11 @@ static u32 _rx_len = 0;
 /** @brief SPECT work in progress indicator. */
 static bool _processing = false;
 
-#define CMD_L3_MIN_SIZE (1)
-#define CMD_L3_MAX_SIZE (SECCHNL_MAX_DATA_LEN)
+#define _L3_MIN_SIZE (1)
+#define _L3_MAX_SIZE (SECCHNL_MAX_DATA_LEN)
 
 /** @brief u16 */
-#define SIZE_LEN (2)
+#define _L3_SIZE_LEN (2)
 
 static u32 _result_buffer[SECCHNL_MAX_DATA_LEN / sizeof(u32)];
 
@@ -65,7 +65,8 @@ static void cmd_l3_setup(void)
 static ts_bool cmd_l3_exec(void)
 {
 #define CMD_L3_EXECUTE(name) \
-    result = name((name##_output_t *)_result_buffer, (name##_input_t *)pdata, (ts_l3_len_t)len)
+    result = name((name##_output_t *)_result_buffer, (name##_input_t *)pdata, (ts_l3_len_t)len); \
+    _Static_assert(sizeof(_result_buffer) >= sizeof(name##_output_t), "_result_buffer too small")
 
     static u32 cnt=0;
     u8 *pdata = secchnl_get_data_ptr();
@@ -88,9 +89,7 @@ static ts_bool cmd_l3_exec(void)
     }
     LOG_DEBUG("L3 cmd %d: %x, len: %d", cnt++,  secchnl_get_cmd(), len);
 
-    // clear part of result buffer where is usually some padding
-    // NOTE: we dont clear whole buffer to spare some processing time
-    memset(_result_buffer, 0, 15);
+    // NOTE: we dont clear _result_buffer it should be already cleared
 
     switch (secchnl_get_cmd())
     {
@@ -190,6 +189,9 @@ static ts_bool cmd_l3_exec(void)
     default:
         break;
     }
+    // clear possible sensitive data in buffer
+    memset(_result_buffer, 0, sizeof(_result_buffer));
+
     if (result == TS_L3_RESULT_INVALID_LENGTH)
     {   // invalid command usage cause session close
         // NOTE: we cant simply return error code (i.e. in case SPECT task)
@@ -197,7 +199,6 @@ static ts_bool cmd_l3_exec(void)
         return (TS_FALSE);
     }
     secchnl_result_code((u8)result);
-
     return (TS_TRUE);
 #undef CMD_L3_EXECUTE
 }
@@ -232,15 +233,15 @@ ts_l2_result_t cmd_l3_rx(u8 *data, size_t len)
     }
     if (_rx_len_all == 0)
     {   // first part of data, read u16 CMD_SIZE
-        if (len < (SIZE_LEN + TS_L3_PADDING_SIZE))
+        if (len < (_L3_SIZE_LEN + TS_L3_PADDING_SIZE))
         {
             return TS_RESULT_FAILED; // at least 1 block of data in first part
         }
         _rx_len_cmd = (data[0] + (data[1] << 8)); // 16bit data size
-        data+=SIZE_LEN;
-        len-=SIZE_LEN;
+        data+=_L3_SIZE_LEN;
+        len-=_L3_SIZE_LEN;
 
-        if ((_rx_len_cmd < CMD_L3_MIN_SIZE) || (_rx_len_cmd > CMD_L3_MAX_SIZE))
+        if ((_rx_len_cmd < _L3_MIN_SIZE) || (_rx_len_cmd > _L3_MAX_SIZE))
         {
             return TS_RESULT_FAILED;
         }
@@ -306,13 +307,15 @@ static ts_bool _send_response(void)
         _tx_len_req = secchnl_result_len();
         _tx_len = 0;
 
+        OS_ASSERT(_tx_len_req >= SCB_TAG_SIZE);
+
         // place RES_SIZE part which is without TAG
         size_t size = _tx_len_req - SCB_TAG_SIZE;
-        memcpy(p, &size, SIZE_LEN);
-        p += SIZE_LEN;
-        response.len = SIZE_LEN;
+        memcpy(p, &size, _L3_SIZE_LEN);
+        p += _L3_SIZE_LEN;
+        response.len = _L3_SIZE_LEN;
         // update chunk_size to include the size field
-        chunk_size -= SIZE_LEN;
+        chunk_size -= _L3_SIZE_LEN;
     }
     
     l = _tx_len_req - _tx_len; // how much data missing to read
@@ -394,7 +397,7 @@ void cmd_l3_task(void)
         _processing = true;
     }   
 
-    if (msg_tx_idle() != TS_TRUE)
+    if (msg_tx_is_idle() != TS_TRUE)
     {
         return; // waiting for master to read previous response
     }

@@ -2,7 +2,7 @@
 
 /**
  * @file main.c
- * @author Tropicsquare
+ * @author Tropic Square
  * @brief Flash memory based application main file
  *
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.
@@ -15,9 +15,11 @@
 #include "cfg.h"
 #include "cmd_l3.h"
 #include "debug.h"
+#include "iconfig.h"
 #include "io_ops.h"
 #include "gpo.h"
 #include "log.h"
+#include "macandd.h"
 #include "main.h"
 #include "mcounter.h"
 #include "msg.h"
@@ -36,10 +38,10 @@
 #include "session.h"
 
 LOG_DEF("MAIN");
-#define _LOG_CMD(...)  //  LOG_INFO( __VA_ARGS__ )
 
-#define _MAIN_ERR_ALARM 0x80000000
-#define _MAIN_ERR_SHM   1 
+#define _MAIN_ERR_ALARM     0x80000000
+#define _MAIN_ERR_SHM       1
+#define _MAIN_ERR_TAMPERING 2
 
 #define DEEP_SLEEP_ENABLE 0 // disabled until WUD is fixed
 
@@ -72,9 +74,7 @@ static const edb_cfg_t edb_cfg = {
     .keccak_rounds      = 20,
     .dummy_rounds       = 4,
     .absorb_rounds      = 4,
-    .__pad1             = 0,
     .raw_threshold      = 8,
-    .__pad2             = 0,
     .debug_random_val   = 0
 };
 
@@ -125,6 +125,11 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     msg_t response;
     ts_l2_result_t ts_result = TS_RESULT_FAILED; // command processing internal result
 
+    if (msg->hdr != TS_L2_GET_LOG_REQ)
+    {
+        LOG_DEBUG("RX: cmd=0x%02x,l=%d", msg->hdr, msg->len);
+    }
+
     msg_clear(&response);
     response.hdr = TS_L2_RESP_REQ_OK;
     response.len = 0;
@@ -132,32 +137,26 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     switch (msg->hdr)
     {
     case TS_L2_GET_INFO_REQ:
-        _LOG_CMD("TS_L2_GET_INFO_REQ");
         CMD_EXECUTE(ts_l2_get_info_req);
         break;
 
     case TS_L2_HANDSHAKE_REQ:
-        _LOG_CMD("TS_L2_HANDSHAKE_REQ");
         CMD_EXECUTE(ts_l2_handshake_req);
         break;
 
     case TS_L2_ENCRYPTED_CMD_REQ:
-        _LOG_CMD("TS_L2_ENCRYPTED_CMD_REQ");
         CMD_EXECUTE(ts_l2_encrypted_cmd_req);
         break;
 
     case TS_L2_ENCRYPTED_SESSION_ABT_REQ:
-        _LOG_CMD("TS_L2_ENCRYPTED_SESSION_ABT");
         CMD_EXECUTE(ts_l2_encrypted_session_abt_req);
         break;
 
     case TS_L2_RESEND_REQ:
-        _LOG_CMD("TS_L2_RESEND_REQ");
         CMD_EXECUTE(ts_l2_resend_req);
         return (TS_TRUE);
 
     case TS_L2_SLEEP_REQ:
-        _LOG_CMD("TS_L2_SLEEP_REQ");
         CMD_EXECUTE(ts_l2_sleep_req);
         break;
 
@@ -222,32 +221,6 @@ static void _prng_seed(void)
 }
 
 /**
- * @brief Reads single word of I-Config from OTP.
- * @param offset Word (not byte!) offset from start of I-Config in OTP.
- * @returns I-Config word.
- */
-static u32 _read_i_config_word(u32 offset)
-{
-    // Merge 4x u32 words to one u32
-    u32 addr = LAYOUT_OTP_ADDR_I_CONFIG + (offset << 2);
-
-    /** @brief Union as aid for u32/u8 manipulation */
-    union {
-        u32 w;
-        u8 b[4];
-    } u;
-    
-    OS_ASSERT(addr < (LAYOUT_OTP_ADDR_I_CONFIG + LAYOUT_OTP_SIZE_I_CONFIG));
-
-    u.b[0] = otp_read_bit_field(addr + (0 * 4));
-    u.b[1] = otp_read_bit_field(addr + (1 * 4));
-    u.b[2] = otp_read_bit_field(addr + (2 * 4));
-    u.b[3] = otp_read_bit_field(addr + (3 * 4));
-
-    return u.w;
-}
-
-/**
  * @brief Detects configuration tampering during boot.
  *
  * This internal function performs a security-critical check to detect any tampering
@@ -272,8 +245,9 @@ static void _detect_config_tampering(void)
     {
         u32 w = cfg_read_word(i);
 
-        if (w & (~ _read_i_config_word(i)))
+        if (w & (~ iconfig_read_word(i)))
         {   // there is set some bit which should be cleared
+            LOG_ERROR_NUM(_MAIN_ERR_TAMPERING);
             os_alarm();
         }
     }
@@ -367,7 +341,7 @@ void os_alarm(void)
 {   // reimplemented __WEAK dummy function from os.c
     void *return_address;
     // Move the value of register "ra" (return address) to return_address
-    asm ("mv %0, ra" : "=r" (return_address));
+    asm ("mv %0, ra" : "=r" (return_address) : : "memory");
     LOG_ERROR_NUM(_MAIN_ERR_ALARM + (u32)return_address);
 
 #if TS_LOG_SPI
@@ -412,14 +386,6 @@ void main_reboot_rq(u32 cmd)
     _main_reboot = TS_TRUE;
 }
 
-u32 _mcounter_value(mcounter_id_t id)
-{
-    u32 c = 0;
-    
-    mcounter_get(&c, id);
-    return (c);
-}
-
 /** 
  * @brief: Main application program
  */
@@ -431,7 +397,9 @@ int main(void)
     _sleep_rq = TS_FALSE;
     _deep_sleep_rq = TS_FALSE;
     _debug_out_enabled = TS_FALSE;
-
+    // NOTE: we init static variables here, because our crt.s does not use init table
+    //       the reason is memory usege optimization
+    
     os_init();
 
     if (shm_ok() != TS_TRUE)
@@ -449,7 +417,8 @@ int main(void)
 
     LOG_DEBUG("start, v%u.%u.%u", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
 
-    if (sec_cntr_lc_read() == LIFE_CYCLE_PROVISIONED) {
+    if (sec_cntr_lc_read() == LIFE_CYCLE_PROVISIONED)
+    {
         LOG_INFO("PROVISION OK");
     }
 
@@ -465,6 +434,7 @@ int main(void)
     session_init();
     edb_init(&edb_cfg);
     kdb_config_init();
+    macandd_init();
 
     mcounter_main_init();
     cmd_l3_init();
@@ -479,7 +449,7 @@ int main(void)
 
         if ((ui_idle() == TS_TRUE) && (cmd_l3_idle() == TS_TRUE))
         {
-            if (msg_tx_idle() == TS_TRUE)
+            if (msg_tx_is_idle() == TS_TRUE)
             {   // response already read by MCU
                 // process asynchronous commands
                 if (_main_reboot == TS_TRUE)

@@ -3,15 +3,29 @@
 The CPU Firmware is responsible for L3 and L2 layer execution. The CPU Firmware is executed after
 the Bootloader finished its execution - authenticated CPU and SPECT FW and copied them from FLASH to RAM memory.
 
-\OpenIssue{
-    Section "Application CPU FW" : Add diagram of the firmware.
-}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{%
+        \detokenize{img/FS\_FW\_DIAGRAM.pdf}%
+    }
+    \caption{Appication FW diagram}
+    \label{FWDIAGRAM}
+\end{figure}
+
+\pagebreak
 
 \TsSubSection{Application Firmware Signature}
 
-\OpenIssue{
-    Section "Application Firmware Signature" : Resolve FW signature generation !! Needs to be
-    unified for SPECT FW and APP FW. Needs to specify how to sign with Tropic Square CA keys.
+The signature uses EdDSA private vendor key which has its public part written in OTP (\Register{OTP\_ADDR\_VENDOR\_KEY}).
+Signature process contains two different signing steps.
+\begin{enumerate}
+    \item Signature of HASH calculated from FW header binary package. See section \ref{subsec:Firmware Authentication}.
+    \item Signature of HASH made from first update chunk. See section \ref{subsec:Firmware authenticated upload}
+\end{enumerate}
+
+\TropicNote{
+	For FW package build and sign we have tool \texttt{fw\_packager.py} which is part of \texttt{tassic-system-verification.git}
 }
 
 \clearpage
@@ -28,9 +42,8 @@ The logger answers with L2 Responses containing logs when:
           \Register{CFG_DEBUG[FW_LOG_EN]} = 1.}
 \end{itemize}
 
-\OpenIssue{
-    Section "FW Logging" : Was logging kept in production CPU Firmware/what is the log level (mention it here)?
-}
+By default all production chips have disabled logging in I-Config, 
+so response "DISABLED" (0x78) will be returned for this request.
 
 \clearpage
 \TsSubSection{CPU L3 command execution}
@@ -51,22 +64,6 @@ how does it obtain decrypted \LLLRES{} before storing it to Result Buffer 1.
 When CPU reads the \TsApiCmd{Ping} Command, CPU pushes to Result Buffer 1 \LLLRES{}
 with \TsApiCmdFld{RES_DATA} = \TsApiCmdFld{CMD_DATA} (loopback).
 
-
-\subsubsection{\textit{Serial_Code_Get} execution}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.7\textwidth]{%
-        \detokenize{img/FS_L3_SERIAL_CODE_GET.pdf}%
-    }
-    \caption{Execution of \TsApiCmd{Serial_Code_Get}}
-    \label{SERIALCODEGETEXEC}
-\end{figure}
-
-\OpenIssue{
-    Section "Serial_Code_Get" execution : Posible removal.
-}
-
 \subsubsection{\textit{Random_Value_Get} execution}
 
 \begin{figure}[H]
@@ -78,6 +75,9 @@ with \TsApiCmdFld{RES_DATA} = \TsApiCmdFld{CMD_DATA} (loopback).
     \label{RANDOMVALUEGETEXEC}
 \end{figure}
 
+\TropicNote{
+	We keep analog enabled because startup test must be performed always after analog power on.
+}
 
 \subsubsection{\textit{Pairing_Key_*} execution}
 

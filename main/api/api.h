@@ -1,6 +1,6 @@
 /**
- * @file main_api.h
- * @author Tropicsquare
+ * @file api.h
+ * @author Tropic Square
  * @brief Top level definition of TROPIC01 API (L2, L3 and Configuration objects)
  *
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.
@@ -12,8 +12,14 @@
 #include "ts_l1_defs.h"
 #include "ts_l2_defs.h"
 #include "ts_l3_defs.h"
+
+// include auto-generated API files
+// source of the following files is in '<tassic.git>/doc/user_api/'
+#include "tropic01_l2_api.h"
+#include "tropic01_l3_api.h"
 #include "tropic01_bootloader_co.h"
 #include "tropic01_application_co.h"
+
 
 /**
  * @name Some result codes for internal functionality
@@ -34,11 +40,5 @@
 #define TS_L2_CMD_TEST             (0xA1)
 #define TS_L2_CMD_DEBUG            (0xA2)
 ///@}
-
-// include auto-generated API files
-// source of the following files is in '<tassic.git>/doc/user_api/'
-#include "tropic01_l2_api.h"
-#include "tropic01_l3_api.h"
-
 
 #endif // ! API_H

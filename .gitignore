@@ -8,6 +8,7 @@ docs/cpu_fw_doc/build/*
 tags
 *.swp
 *.swo
+*.bkp
 __pycache__/
 
 # VS Code configuration directory

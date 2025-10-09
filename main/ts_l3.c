@@ -8,7 +8,6 @@
 
 #include "common.h"
 
-#include "api.h"
 #include "secchnl.h"
 #include "ts_l3.h"
 #include "mcounter.h"
@@ -16,6 +15,7 @@
 #include "ptrng.h"
 #include "macandd.h"
 #include "flash.h"
+#include "iconfig.h"
 #include "layout_flash_app.h"
 #include "otp.h"
 #include "layout_otp_app.h"
@@ -29,55 +29,24 @@
 
 LOG_DEF("L3");
 
-#define _LOG_DEBUG(...) LOG_DEBUG(__VA_ARGS__)
+#define _LOG_DEBUG(...) //  LOG_DEBUG(__VA_ARGS__)
 
 #define _UNUSED(X) (void)X
 
 #define _NOT_IMPLEMENTED _UNUSED(output); _UNUSED(input); _UNUSED(input_len);return (TS_L3_RESULT_FAILED)
 
-#define OFFSET_OF_MEMBER(s, m) ((size_t)(&(((s*)0)->m)))
 #define _R_MEM_FLASH_ADDRESS(slot) (LAYOUT_FLASH_ADDR_USER_DATA + ((slot) << 9))
-#define _R_MEM_DATA_OFFSET OFFSET_OF_MEMBER(ts_l3_r_mem_data_write_input_t, data)
+#define _R_MEM_DATA_OFFSET offsetof(ts_l3_r_mem_data_write_input_t, data)
 
 static ts_bool _co_address_valid(u16 address)
 {
     if ((address & 0x3) // not u32 aligned
-     || (address >= FLASH_SECTOR_SIZE))
+     || (address >= LAYOUT_FLASH_SIZE_R_CONFIG))
     {
         return TS_FALSE;
     }
     // NOTE: we let access to whole CO space including undefined addresses
     return TS_TRUE;
-}
-
-static u32 _co_read_i_config_word(u32 address)
-{
-    // Merge 4x u32 words to one u32
-    u32 addr = LAYOUT_OTP_ADDR_I_CONFIG + (address << 2);
-
-    union {
-        u32 w;
-        u8 b[4];
-    } u;
-
-    u.b[0] = otp_read_bit_field(addr + (0 * 4));
-    u.b[1] = otp_read_bit_field(addr + (1 * 4));
-    u.b[2] = otp_read_bit_field(addr + (2 * 4));
-    u.b[3] = otp_read_bit_field(addr + (3 * 4));
-
-    return u.w;
-}
-
-static void _co_write_i_config_word(u32 address, u32 bit)
-{   // in OTP we have 4x u32 for one u32 value (split to 8 config bits per word)
-    OS_ASSERT(bit < 32);
-    OS_ASSERT(address < 512);
-
-    address = ((address + (bit >> 3)) << 2);
-
-    bit &= 0x7; // mask 3 bits (select nibble 0..7)
-    u32 value = ~(0xF << (bit << 2)); // select corresponding nibbles as 0b0000
-    otp_write_word(LAYOUT_OTP_ADDR_I_CONFIG + address, value);
 }
 
 static void _rng_read(u8 *dest, size_t n)
@@ -224,7 +193,7 @@ ts_l3_result_t ts_l3_i_config_write(ts_l3_i_config_write_output_t *output, ts_l3
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
-    _co_write_i_config_word(input->address, input->bit_index);
+    iconfig_write_bit(input->address, input->bit_index);
     return TS_L3_RESULT_OK;
 }
 
@@ -238,7 +207,7 @@ ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
-    output->value = _co_read_i_config_word(input->address);
+    output->value = iconfig_read_word(input->address);
     secchnl_result_data((u8 *)output, sizeof(*output));
     return TS_L3_RESULT_OK;
 }
@@ -296,7 +265,7 @@ ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_
     puf_suspend();
 
     OS_ASSERT(len<=sizeof(output->data));
-    secchnl_result_data((u8 *)output, OFFSET_OF_MEMBER(typeof(*output), data) + len);
+    secchnl_result_data((u8 *)output, offsetof(typeof(*output), data) + len);
     return TS_L3_RESULT_OK;
 }
 
@@ -330,7 +299,7 @@ ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, t
     }
     _rng_read((u8 *)output->random_data, n);
 
-    secchnl_result_data((u8 *)output,  OFFSET_OF_MEMBER(typeof(*output), random_data) + n);
+    secchnl_result_data((u8 *)output,  offsetof(typeof(*output), random_data) + n);
     return TS_L3_RESULT_OK;
 }
 
@@ -456,7 +425,7 @@ ts_l3_result_t ts_l3_eddsa_sign_raw(u8 *ciphertext, ts_l3_len_t ciphertext_len)
     ts_l3_len_t l = ciphertext_len;
 
     // NOTE: Message length of 0 bytes is also valid
-    if (l < OFFSET_OF_MEMBER(ts_l3_eddsa_sign_input_t, msg))
+    if (l < offsetof(ts_l3_eddsa_sign_input_t, msg))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
@@ -513,7 +482,7 @@ ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mco
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    switch (mcounter_get(&(output->mcounter_val), (mcounter_id_t)input->mcounter_index))
+    switch (mcounter_get((u8 *)&(output->mcounter_val), (mcounter_id_t)input->mcounter_index))
     {
     case MCOUNTER_OK:
         secchnl_result_data((u8 *)output, sizeof(*output));
@@ -535,7 +504,7 @@ ts_l3_result_t ts_l3_mac_and_destroy(ts_l3_mac_and_destroy_output_t *output, ts_
 
     ts_bool result;
 
-    if (input_len < sizeof(*input))
+    if (input_len != sizeof(*input))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }

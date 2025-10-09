@@ -11,7 +11,7 @@
 
 #include "type.h"
 #include "spect.h"
-
+#include "scb.h"
 
 /**
  * @brief Initializes the TLS module.
@@ -19,29 +19,6 @@
  * @return TS_TRUE if initialization is successful, otherwise TS_FALSE.
  */
 ts_bool tls_init(void);
-
-/**
- * @brief Initializes the SHA-512 hashing function.
- *
- * @return TS_TRUE if initialization is successful, otherwise TS_FALSE.
- */
-ts_bool tls_sha512_init(void);
-
-/**
- * @brief Updates the SHA-512 hash with a new chunk of data.
- *
- * @param data The input data chunk of size SPECT_SHA512_CHUNK_SIZE.
- */
-void tls_sha512_update(u8 data[SPECT_SHA512_CHUNK_SIZE]); 
-
-/**
- * @brief Finalizes the SHA-512 hash computation.
- *
- * @param hash The output buffer for the final hash value of size SPECT_HASH_SIZE.
- * @param data The last part of the input data (max SPECT_SHA512_CHUNK_SIZE).
- * @param data_len The length of the last data part.
- */
-void tls_sha512_final(u8 hash[SPECT_HASH_SIZE], u8 *data, u8 data_len);
 
 /**
  * @brief Generates an elliptic curve key pair.
@@ -86,7 +63,7 @@ ts_bool tls_compute_x25519_sc_st_eh(u8 r3[SPECT_KEY_SIZE]);
  * @param hash Pointer to the session context hash.
  * @return TS_TRUE if signing is successful, otherwise TS_FALSE.
  */
-ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 *hash);
+ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 hash[SCB_HASH_SIZE]);
 
 /**
  * @brief Signs encrypted data using CPB EdDSA.
@@ -97,7 +74,7 @@ ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 *hash);
  * @param hash Pointer to the session context hash.
  * @return TS_TRUE if signing is successful, otherwise TS_FALSE.
  */
-ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 *hash);
+ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 hash[SCB_HASH_SIZE]);
 
 /**
  * @brief Sets the EdDSA signing context.

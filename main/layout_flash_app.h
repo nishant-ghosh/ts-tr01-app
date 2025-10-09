@@ -1,5 +1,5 @@
 /**
- * @file layout_otp.h
+ * @file layout_flash_app.h
  * @author Tropic Square
  * @brief FLASH Layout defines for APP specific content.
  *

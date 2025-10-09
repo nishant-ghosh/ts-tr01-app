@@ -28,6 +28,9 @@
 #define DONT_CARE_BOOL          1
 ///@}
 
+#define _KDB_CONFIG_ITEMS (7)
+
+
  /**
  * @brief Key Distribution Block configuration
  */
@@ -41,7 +44,7 @@ const kdb_config_t kdb_config = {
 //  - 18.1.1 - Key types
 //  - 12.1   - Flash Memory Layout
 //  - 12.2   - OTP Memory Layout
-const kdb_cfg_mem_entry_t KDB_CONFIG[7] = {
+const kdb_cfg_mem_entry_t KDB_CONFIG[_KDB_CONFIG_ITEMS] = {
 
     // STPriv - Tropic01 Static Private X25519 key for Secure Channel Session
     //          256 bit key located only in OTP, single slot
@@ -85,7 +88,7 @@ const kdb_cfg_mem_entry_t KDB_CONFIG[7] = {
         .slot_size_exp             = 8,
         .puf_low_part              = 0,
         .key_base_address          = KEY_ADDR_K_FXA,
-        .puf_challenge             = LAYOUT_OTP_ADDR_KFA_PUF_CHALLANGE,  //OPT address of the challenge       
+        .puf_challenge             = LAYOUT_OTP_ADDR_KFA_PUF_CHALLENGE,  //OPT address of the challenge       
     },
 
     // KFXB - Key for MAC-And-Destroy F2 KMAC
@@ -96,7 +99,7 @@ const kdb_cfg_mem_entry_t KDB_CONFIG[7] = {
         .slot_size_exp             = 8,
         .puf_low_part              = 0,
         .key_base_address          = KEY_ADDR_K_FXB,
-        .puf_challenge             = LAYOUT_OTP_ADDR_KFB_PUF_CHALLANGE,  //OPT address of the challenge   
+        .puf_challenge             = LAYOUT_OTP_ADDR_KFB_PUF_CHALLENGE,  //OPT address of the challenge   
     },
 
     // ECC Key - Keys for Elliptic Curve Cryptography
@@ -120,20 +123,20 @@ const kdb_cfg_mem_entry_t KDB_CONFIG[7] = {
         .slot_size_exp             = 7,
         .puf_low_part              = 1,
         .key_base_address          = DONT_CARE_INT,
-        .puf_challenge             = LAYOUT_OTP_ADDR_FENC_PUF_CHALLANGE,  //OPT address of the challenge 
+        .puf_challenge             = LAYOUT_OTP_ADDR_FENC_PUF_CHALLENGE,  //OPT address of the challenge 
     },
 };
 
 
 void kdb_config_init(void)
 {
-    kdb_cfg_mem_entry_t config[7];
+    kdb_cfg_mem_entry_t config[_KDB_CONFIG_ITEMS];
 
     memcpy(config, KDB_CONFIG, sizeof(KDB_CONFIG));
 
     u32 addr;
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < _KDB_CONFIG_ITEMS; i++) {
 
         addr = config[i].puf_challenge;
 
@@ -142,6 +145,6 @@ void kdb_config_init(void)
         }        
     }
 
-    kdb_init(&kdb_config, &(config[0]), 7);
+    kdb_init(&kdb_config, &(config[0]), _KDB_CONFIG_ITEMS);
 
 }

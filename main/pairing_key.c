@@ -1,5 +1,5 @@
 /**
- * @file pairing_key.h
+ * @file pairing_key.c
  * @author Tropic Square
  * @brief Tools supporting pairing key storage.
  *
@@ -14,7 +14,8 @@
 
 #define _PAIRING_KEY_STATE_EMPTY   0xFF
 #define _PAIRING_KEY_STATE_VALID   0xAA
-#define _PAIRING_KEY_STATE_INVALID 0x00
+
+#define _PAIRING_KEY_OTP_VALUE_INVALID  0xF0F0F0F0 // == bitfield 0xAA == _PAIRING_KEY_STATE_VALID
 
 #define _PAIRING_KEY_STATE_ADDR(slot) (LAYOUT_OTP_ADDR_S_H_PUB_STATE + ((slot) << 2))
 
@@ -41,6 +42,8 @@ void pairing_key_read(u8 *dest, pairing_key_slot_t slot)
 {
     u32 addr = _pairing_key_addr(slot);
 
+    OS_SANITY_NULL(dest);
+
     for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
     {
         u32 tmp =  otp_read_word(addr + i);
@@ -52,6 +55,8 @@ void pairing_key_write(pairing_key_slot_t slot, u8 *key)
 {
     u32 addr = _pairing_key_addr(slot);
 
+    OS_SANITY_NULL(key);
+
     for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
     {
         u32 tmp;
@@ -62,7 +67,7 @@ void pairing_key_write(pairing_key_slot_t slot, u8 *key)
     }
 
     // mark as valid key
-    otp_write_word(_PAIRING_KEY_STATE_ADDR(slot), 0xF0F0F0F0); // == bitfield 0xAA
+    otp_write_word(_PAIRING_KEY_STATE_ADDR(slot), _PAIRING_KEY_OTP_VALUE_INVALID);
 }
 
 void pairing_key_invalidate(pairing_key_slot_t slot)
