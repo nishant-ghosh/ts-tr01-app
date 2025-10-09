@@ -80,7 +80,7 @@ github_mirror:
 
       # Add remote origin
       - git remote remove github || true
-      - git remote add github git@github.com:tropicsquare/ts-tropic01-fw.git
+      - git remote add github git@github.com:tropicsquare/ts-tr01-app.git
 
       # Push - Use SSH key created for this purpose
       - GIT_SSH_COMMAND="ssh -i ~/.ssh/gitlab_mirror.id_rsa" git push github
