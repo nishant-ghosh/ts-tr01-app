@@ -453,12 +453,20 @@ int main(void)
             {   // response already read by MCU
                 // process asynchronous commands
                 if (_main_reboot == TS_TRUE)
-                {
+                {   // there may be last one byte unread (which is already in SPI TX register)
+                    // so wait until CSN goes UP 
+                    // NOTE: We dont allow main loop to continue, because quick CSN UP & DOWN may be not recognized
+                    while (spi_idle() != TS_TRUE)
+                    {   // busy loop to have fast response
+                    }
                     os_reset();
                 }
             #if DEEP_SLEEP_ENABLE
                 if (_deep_sleep_rq == TS_TRUE)
                 {
+                    while (spi_idle() != TS_TRUE)
+                    {
+                    }
                     main_deep_sleep();
                 }
             #endif // DEEP_SLEEP_ENABLE
