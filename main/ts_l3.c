@@ -86,8 +86,7 @@ ts_l3_result_t ts_l3_pairing_key_write(ts_l3_pairing_key_write_output_t *output,
     {
         return TS_L3_RESULT_FAILED;
     }
-    pairing_key_write(input->slot, input->s_hipub);
-    return TS_L3_RESULT_OK;
+    return (pairing_key_write(input->slot, input->s_hipub) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_FAILED;
 }
 
 ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, ts_l3_pairing_key_read_input_t *input, ts_l3_len_t input_len)
@@ -132,8 +131,7 @@ ts_l3_result_t ts_l3_pairing_key_invalidate(ts_l3_pairing_key_invalidate_output_
         break;
     }
 
-    pairing_key_invalidate(input->slot);
-    return TS_L3_RESULT_OK;
+    return (pairing_key_invalidate(input->slot) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_FAILED;
 }
 
 ts_l3_result_t ts_l3_r_config_write(ts_l3_r_config_write_output_t *output, ts_l3_r_config_write_input_t *input, ts_l3_len_t input_len)
@@ -193,8 +191,7 @@ ts_l3_result_t ts_l3_i_config_write(ts_l3_i_config_write_output_t *output, ts_l3
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
-    iconfig_write_bit(input->address, input->bit_index);
-    return TS_L3_RESULT_OK;
+    return (iconfig_write_bit(input->address, input->bit_index) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_FAILED;
 }
 
 ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i_config_read_input_t *input, ts_l3_len_t input_len)
