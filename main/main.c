@@ -39,9 +39,11 @@
 
 LOG_DEF("MAIN");
 
-#define _MAIN_ERR_ALARM     0x80000000
-#define _MAIN_ERR_SHM       1
-#define _MAIN_ERR_TAMPERING 2
+enum {
+    _MAIN_ERR_SHM       = 1,
+    _MAIN_ERR_TAMPERING = 2,
+    _MAIN_ERR_ALARM     = 0x80000000
+};
 
 #define DEEP_SLEEP_ENABLE 0 // disabled until WUD is fixed
 
@@ -415,7 +417,7 @@ int main(void)
     
     ui_init(&_ui_rx_callback);
 
-    LOG_DEBUG("start, v%u.%u.%u", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
+    LOG_DEBUG("start, v: %x", shm_read(SHM_CPU_FW_VERSION));
 
     if (sec_cntr_lc_read() == LIFE_CYCLE_PROVISIONED)
     {

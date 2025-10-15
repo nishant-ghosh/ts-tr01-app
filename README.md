@@ -107,7 +107,6 @@ Supported cmake directives overview:
 * `-DCSP=<name>` - Chip support package type, currently only `umc55` supported (default).
 * `-DCSP_VERSION=<name>` - select version of the CPS `development` or `tr01-c`
 * `-DMEMORY=<type>` - select memory to place FW and data
-* `-DVERSION_MAJOR=<n>` , `-DVERSION_MINOR=<n>`, `-DVERSION_PATCH=<n>` - select version (defaults in `version.cmake`)
 * `-DSIMULATION_BUILD=<1/0>` - add some simulation support features like FTC messages (only in development version)
 
 # Static code analysis
