@@ -16,69 +16,38 @@ Firmware for TROPIC01 chip.
 
 # Build environment Setup
 
-The build system is designed to run in a **Linux-based environment**.  
+The build system runs in **Linux environment**.
 
 There are two environment kinds in which the build can be done:
-- Tropic Square Internal Environment
-- Public Environment
-
-## Tropic Square environment
-
-Tropic Square maintains an internal build system that performs additional proprietary processing on the source code.  
-
-The build system uses the Tropic Square environment and is configured with the `ts_sw_cfg.py` tool.
-This tool is part of the `ts-install-scripts` private repository.
-
-Inside Tropic Square environment build script invokes following command to setup required tools versions and env variables.
-
-`source ./setup_env`
-
-The file `ts_sw_setup.yml` lists required tools and their versions.
-
-How to build see [Build in TS private environment](#ts-build-instructions).
+- Public environment - For general public
+- Tropic Square environment - For Tropic Square developers.
 
 ## Public environment
 
-The public build environment consists of **Docker-based environment**.
-Based on Docker image that can be built from [ts-tr01-build-docker](https://github.com/tropicsquare/ts-tr01-build-docker.git) repository.
-For setup instructions, refer to the `README.md` file in that  repository.
- 
-How to build see [Build in public environment](#pub-build-instructions).
+The public build environment uses a **Docker image**.
+For instructions on how to build the Docker image, see [ts-tr01-build-docker](https://github.com/tropicsquare/ts-tr01-build-docker.git) repository.
 
-## Dependencies
+For instructions on how to build the FW see [Build in public environment](#pub-build-instructions).
 
-All required dependencies are already included in the Docker image.  
-However, if you are building outside the Docker environment, ensure the following tools are installed:
+## Tropic Square environment
 
-- **CMake** – version 3.24.3 or higher  
-- **Python3** – Python with packages `python3-yaml` and `python3-numpy`  
-- **SRecord** – see the [SRecord project page](https://srecord.sourceforge.net/).  
-  Must be available in your `PATH` environment variable.  
-- **LowRISC Toolchain** – see [LowRISC toolchain releases](https://github.com/lowRISC/lowrisc-toolchains/releases).  
-  Set the `RISCV_TOOLCHAIN_ROOT` environment variable to the toolchain installation directory.  
+If you are a Tropic Square developer, ask your colleagues on details of Tropic Square internal build environment.
 
-If you want to have the same binary build as official release you need to use the same versions of tools.
-See `ts_sw_setup.yml` what was used.
+For instructions on how to build the FW see [Build in TS private environment](#priv-build-instructions).
 
 # Build
 
 ## Prepare
 
-Make sure submodule is up to date.
+Make sure submodule is up to date:
+
 `git submodule update --init --recursive`
 
 ## Build steps
 
-Included build scripts `./build_devel.sh` will produce FW for development chip version
-and `build_tr01-c.sh` will produce FW for ACAB chip (compatible to ABAB).
-
-## Build in TS private environment
-
-To build the firmware in TS private environment run:
-
-```bash
-$ ./build_tr01-c.sh
-```
+There are two build scripts available:
+- `build_devel.sh` produces FW for development chip version (latest state)
+- `build_tr01-c.sh` produces FW for chips with P/N starting with TR01-C2P (ACAB Silicon revision).
 
 ## Build in public environment
 
@@ -94,10 +63,17 @@ This command:
  * Sets `/data` as the working directory
  * Runs the `build_tr01-c.sh` script inside the container (you may use `build_devel.sh` for development version)
 
-The built FW for packaging is placed under `build/app/fw_v***.hex32`.
+You can find the built FW in `build/app/fw_v***.hex32`.
 
 > [!NOTE]
-> This build create just the FW binary, building FW header and digital signature is maintained out of this scope.
+> This build create just the FW binary. To package and sign the FW to obtain the FW in format suitable for
+> loading into TROPIC01, see: [FW Packager](https://github.com/tropicsquare/fw-packager)
+
+## Build in Tropic Square environment
+
+To build the firmware in TS private environment, simply run either of `build_tr01-c.sh`
+or `build_devel.sh` build scripts in Tropic build environment.
+
 
 ## Compiler directives
 
@@ -109,6 +85,7 @@ Supported cmake directives overview:
 * `-DMEMORY=<type>` - select memory to place FW and data
 * `-DVERSION_MAJOR=<n>` , `-DVERSION_MINOR=<n>`, `-DVERSION_PATCH=<n>` - select version (defaults in `version.cmake`)
 * `-DSIMULATION_BUILD=<1/0>` - add some simulation support features like FTC messages (only in development version)
+
 
 # Static code analysis
 
