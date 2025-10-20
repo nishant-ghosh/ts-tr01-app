@@ -72,6 +72,8 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
         OS_ASSERT(addr + i < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
         if (otp_write_word_verify(addr + i,tmp) != TS_TRUE)
         {
+            // This is OTP HW error, invalidate key, it is unusable
+            pairing_key_invalidate(slot);
             return (TS_FALSE);
         }
     }
