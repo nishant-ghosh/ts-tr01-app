@@ -1,6 +1,6 @@
 /**
  * @file ts_l2.h
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief Communication Layer L2 request / response processing header file.
  * 
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.

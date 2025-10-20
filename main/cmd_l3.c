@@ -1,8 +1,8 @@
 /**
  * @file cmd_l3.c
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief L3 command processing module source file.
- * 
+ *
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.
  */
 
@@ -317,7 +317,7 @@ static ts_bool _send_response(void)
         // update chunk_size to include the size field
         chunk_size -= _L3_SIZE_LEN;
     }
-    
+
     l = _tx_len_req - _tx_len; // how much data missing to read
 
     // limit to max chunk size
@@ -325,7 +325,7 @@ static ts_bool _send_response(void)
     {
         l = chunk_size;
     }
-    
+
     LOG_INFO("TX: %d/%d, l=%d", _tx_len, _tx_len_req, l);
 
     if (secchnl_result_read(p, _tx_len, l) != TS_TRUE)
@@ -356,7 +356,7 @@ static ts_bool _send_response(void)
 static void _send_l2_response(u8 resp_code)
 {
     msg_t response;
-    
+
     msg_clear(&response);
     response.hdr = resp_code;
     ui_response_async(&response);
@@ -395,7 +395,7 @@ void cmd_l3_task(void)
             return;
         }
         _processing = true;
-    }   
+    }
 
     if (msg_tx_is_idle() != TS_TRUE)
     {

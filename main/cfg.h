@@ -1,7 +1,7 @@
 /**
  * @file cfg.h
  * @brief CONFIGURATION_OBJECTS access module header file.
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * 
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.
  */

@@ -1,6 +1,6 @@
 /**
  * @file session.c
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief Session control source file 
  * 
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.

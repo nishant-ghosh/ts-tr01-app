@@ -1,6 +1,6 @@
 /**
  * @file main.h
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief Main application header file
  * 
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.

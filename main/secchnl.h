@@ -1,6 +1,6 @@
 /**
  * @file secchnl.h
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief Secure channel handling module interface.
  * 
  * @details This module provides APIs for managing a secure communication channel,

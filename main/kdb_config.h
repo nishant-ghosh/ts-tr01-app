@@ -1,6 +1,6 @@
 /**
  * @file kdb_config.h
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief Key types and definitions distributed across Tropic01 system
           according to Tropic01 Functional specification.
  *

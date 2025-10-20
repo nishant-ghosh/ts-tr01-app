@@ -1,6 +1,6 @@
 /**
  * @file pairing_key.c
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief Tools supporting pairing key storage.
  *
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.

@@ -1,6 +1,6 @@
 /**
  * @file ts_l3.c
- * @author Tropic Square
+ * @copyright Copyright (c) 2020-2025 Tropic Square s.r.o.
  * @brief Communication layer L3 request / response processing
  * 
  * @license For the license see file LICENSE.txt file in the root directory of this source tree.
