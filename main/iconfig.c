@@ -49,6 +49,13 @@ ts_bool iconfig_write_bit(u32 offset, u32 bit)
     u32 otp_word_addr = LAYOUT_OTP_ADDR_I_CONFIG + ((offset + word_index) << 2);
     u32 nibble_mask = (0xF << (nibble_index << 2)); // select corresponding nibble as 0b1111
 
+    // NOTE: we have to avoid OTP re-programming it may affect neighbor cells 
+    // Read current value
+    if ((otp_read_bit_field(otp_word_addr) & (1 << nibble_index)) == 0)
+    {   // Current config bit is already cleared
+        return TS_TRUE; // return ok, the state is what we want
+    }
+
     otp_write_word(otp_word_addr, ~nibble_mask);
 
     // we have to verify write, at least 3 bits of 4 must be flipped to 0
