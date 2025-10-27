@@ -25,8 +25,9 @@ u32 iconfig_read_word(u32 offset);
  *
  * @param[in] offset CO address
  * @param[in] bit to change from 1 to 0
+ * @return `TS_TRUE` if write succeeds, `TS_FALSE` otherwise.
  */
-void iconfig_write_bit(u32 offset, u32 bit);
+ts_bool iconfig_write_bit(u32 offset, u32 bit);
 
 
 #endif // ! ICONFIG_H
