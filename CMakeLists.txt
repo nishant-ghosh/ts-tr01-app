@@ -1,6 +1,32 @@
 # cmake --version on /tools/tropic is 3.23.2 as of 08/04/2025
 cmake_minimum_required ( VERSION 3.18.4 )
 
+# List of tools needed for build
+set(REQUIRED_TOOLS
+	git # needed for version parsing from TAG
+	srec_cat # output format converter for Verilog
+)
+
+set(MISSING_TOOLS)
+foreach(TOOL IN LISTS REQUIRED_TOOLS)
+  # run find_program storing into the per-tool variable
+  find_program(${TOOL} NAMES ${TOOL})
+
+  # get the value via indirect expansion
+  set(TOOL_PATH "${${TOOL}}")
+
+  if(NOT TOOL_PATH OR TOOL_PATH STREQUAL "NOTFOUND")
+    list(APPEND MISSING_TOOLS ${TOOL})
+    message(STATUS "Tool NOT found: ${TOOL}")
+  else()
+    message(STATUS "Found tool: ${TOOL} -> ${TOOL_PATH}")
+  endif()
+endforeach()
+
+if(MISSING_TOOLS)
+  message(FATAL_ERROR "Missing required tools: ${MISSING_TOOLS}")
+endif()
+
 include(version.cmake)
 
 ###################################################################################################
