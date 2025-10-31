@@ -82,11 +82,11 @@ ts_l3_result_t ts_l3_pairing_key_write(ts_l3_pairing_key_write_output_t *output,
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
-    if (pairing_key_state(input->slot) != TS_L3_RESULT_PAIRING_KEY_EMPTY)
+    if (pairing_key_state(input->slot) != TS_L3_RESULT_SLOT_EMPTY)
     {
-        return TS_L3_RESULT_FAILED;
+        return TS_L3_RESULT_SLOT_NOT_EMPTY;
     }
-    return (pairing_key_write(input->slot, input->s_hipub) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_FAILED;
+    return (pairing_key_write(input->slot, input->s_hipub) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_HARDWARE_FAIL;
 }
 
 ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, ts_l3_pairing_key_read_input_t *input, ts_l3_len_t input_len)
@@ -123,15 +123,15 @@ ts_l3_result_t ts_l3_pairing_key_invalidate(ts_l3_pairing_key_invalidate_output_
     }
     switch (pairing_key_state(input->slot))
     {
-    case TS_L3_RESULT_PAIRING_KEY_INVALID:
+    case TS_L3_RESULT_SLOT_INVALID:
         return TS_L3_RESULT_OK; // already invalidated
-    case TS_L3_RESULT_PAIRING_KEY_EMPTY:
-        return TS_L3_RESULT_FAILED; // slot is empty, refuse to invalidate
+    case TS_L3_RESULT_SLOT_EMPTY:
+        return TS_L3_RESULT_SLOT_EMPTY; // slot is empty, refuse to invalidate
     default:
         break;
     }
 
-    return (pairing_key_invalidate(input->slot) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_FAILED;
+    return (pairing_key_invalidate(input->slot) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_HARDWARE_FAIL;
 }
 
 ts_l3_result_t ts_l3_r_config_write(ts_l3_r_config_write_output_t *output, ts_l3_r_config_write_input_t *input, ts_l3_len_t input_len)
@@ -145,9 +145,14 @@ ts_l3_result_t ts_l3_r_config_write(ts_l3_r_config_write_output_t *output, ts_l3
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
-    if (flash_safe_write_word(LAYOUT_FLASH_ADDR_R_CONFIG + input->address, input->value) != TS_TRUE)
+    u32 address = LAYOUT_FLASH_ADDR_R_CONFIG + input->address;
+    if (flash_read_word(address) != FLASH_EMPTY_VALUE)
     {
-        return TS_L3_RESULT_FAILED;
+        return TS_L3_RESULT_SLOT_NOT_EMPTY;
+    }
+    if (flash_safe_write_word(address, input->value) != TS_TRUE)
+    {
+        return TS_L3_RESULT_HARDWARE_FAIL;
     }
     return TS_L3_RESULT_OK;
 }
@@ -191,7 +196,7 @@ ts_l3_result_t ts_l3_i_config_write(ts_l3_i_config_write_output_t *output, ts_l3
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
-    return (iconfig_write_bit(input->address, input->bit_index) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_FAILED;
+    return (iconfig_write_bit(input->address, input->bit_index) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_HARDWARE_FAIL;
 }
 
 ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i_config_read_input_t *input, ts_l3_len_t input_len)
@@ -228,7 +233,7 @@ ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, t
 
     if (flash_verify_erased(_R_MEM_FLASH_ADDRESS(input->udata_slot)) != TS_TRUE)
     {
-        return TS_L3_RESULT_WRITE_FAIL;
+        return TS_L3_RESULT_SLOT_NOT_EMPTY;
     }
     // setup nonce
     // NOTE: we may set anything, because nonce is stored in sector data
@@ -238,8 +243,8 @@ ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, t
     result = flash_write_sector_enc(_R_MEM_FLASH_ADDRESS(input->udata_slot), input->data, input_len-_R_MEM_DATA_OFFSET, nonce);
     puf_suspend();
 
-    // NOTE: we dont handle TS_L3_RESULT_SLOT_EXPIRED, there no way how to do that
-    return ((result == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_WRITE_FAIL);
+    // NOTE: we dont handle TS_L3_RESULT_SLOT_EXPIRED, there is no way how to do that
+    return ((result == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_HARDWARE_FAIL);
 }
 
 ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_l3_r_mem_data_read_input_t *input, ts_l3_len_t input_len)
