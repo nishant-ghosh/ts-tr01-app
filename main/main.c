@@ -447,6 +447,7 @@ int main(void)
 
     flash_init();
     otp_init();
+    otp_timing_init();
     ptrng_init();
     _prng_seed();
     _iconfig_health_check();
