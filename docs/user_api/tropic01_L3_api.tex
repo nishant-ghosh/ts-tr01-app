@@ -1,6 +1,6 @@
-% GENERATED ON 2025-08-09 09:00:51.891721
+% GENERATED ON 2025-10-31 15:03:26.543809
 % BY API_GENERATOR VERSION 1.7
-% INPUT FILE: 5A5A2723C56255C347A178D6351518C56AF10B70E9C4569BA8EFB3175B3898BB
+% INPUT FILE: 860C832B42FA4A8A4B19C4FA485AE1A4907E1C58C1A9D52302901BFB55FDC0B3
 %
 % Copyright 2024 TropicSquare
 % SPDX-License-Identifier: Apache-2.0
@@ -133,6 +133,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{SLOT_NOT_EMPTY} (0x10): The word is already written.\newline $\bullet$ \textbf{HARDWARE_FAIL} (0x17): In case an HW error occurred during writing to OTP and the slot was invalidated and permanently lost. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -192,7 +193,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
-                                \textbf{Possible values} & $\bullet$ \textbf{PAIRING_KEY_EMPTY} (0x15): The Pairing key slot is in "Blank" state. A Pairing Key has not been written to it yet.\newline $\bullet$ \textbf{PAIRING_KEY_INVALID} (0x16): The Pairing key slot is in "Invalidated" state. The Pairing key has been invalidated. \\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{SLOT_EMPTY} (0x15): The requested slot is empty and contains no valid data.\newline $\bullet$ \textbf{SLOT_INVALID} (0x16): The Pairing key slot is in "Invalidated" state. The Pairing key has been invalidated. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -333,6 +334,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{SLOT_NOT_EMPTY} (0x10): The word is already written.\newline $\bullet$ \textbf{HARDWARE_FAIL} (0x17): In case of some HW error. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -516,6 +518,9 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{HARDWARE_FAIL} (0x17): In case an HW error occurred during writing to OTP. 
+This is fatal error and the chip will be switched permanently to ALARM.
+ \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -654,7 +659,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
-                                \textbf{Possible values} & $\bullet$ \textbf{WRITE_FAIL} (0x10): The slot is already written in. \\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{SLOT_NOT_EMPTY} (0x10): The word is already written.\newline $\bullet$ \textbf{HARDWARE_FAIL} (0x17): In case of some HW error. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -1049,7 +1054,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
-                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in the requested slot does not exist. \\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in selected slot is invalid or does not exist. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -1204,7 +1209,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
-                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in the requested slot does not exist, or is invalid. \\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in selected slot is invalid or does not exist. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -1292,7 +1297,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
-                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in the requested slot does not exist, or is invalid. \\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{INVALID_KEY} (0x12): The key in selected slot is invalid or does not exist. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -1437,7 +1442,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
-                                \textbf{Possible values} & $\bullet$ \textbf{UPDATE_ERR} (0x13): Failure to update the specified Monotonic Counter. The Monotonic Counter is already at 0.\newline $\bullet$ \textbf{COUNTER_INVALID} (0x14): The Monotonic Counter detects an attack and is locked. The counter must be reinitialized. \\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{UPDATE_ERR} (0x13): Update operation failed (i.e. mcounter done at 0).\newline $\bullet$ \textbf{COUNTER_INVALID} (0x14): The counter disabled or locked. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
@@ -1495,7 +1500,7 @@
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RESULT} & \color{white}{(1 Byte)}\\\hline
-                                \textbf{Possible values} & $\bullet$ \textbf{COUNTER_INVALID} (0x14): The Monotonic Counter detects an attack and is locked. The counter must be reinitialized. \\\hline
+                                \textbf{Possible values} & $\bullet$ \textbf{COUNTER_INVALID} (0x14): The counter disabled or locked. \\\hline
 
         \rowcolor{lightgray}
                 \color{white}\textbf{RES_DATA} & \color{white} (length: 
