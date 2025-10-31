@@ -12,6 +12,7 @@
 #include "log.h"
 #include "msg.h"
 #include "secchnl.h"
+#include "spi.h"
 #include "tls.h"
 #include "cmd_l3.h"
 #include "ts_l3.h"
@@ -404,6 +405,10 @@ void cmd_l3_task(void)
     if (msg_rx_idle() != TS_TRUE)
     {
         return; // some new L2 communication, wait with L3 response
+    }
+    if (spi_idle() != TS_TRUE)
+    {
+        return; // wait until CS inactive (CSN up)
     }
     if (cmd_l3_done() == TS_TRUE)
     {
