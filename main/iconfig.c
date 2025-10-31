@@ -16,16 +16,12 @@
   #error "I-config / R-config size mismatch"
 #endif
 
-static ts_bool _nibble_is_cleared(u32 nibble)
-{
-    u32 count = 0;
+#define _ICONFIG_OK_VALUE (OTP_EMPTY_VALUE)
+#define _ICONFIG_FAIL_VALUE (0)
 
-    while (nibble)
-    {
-        count += nibble & 1;
-        nibble >>= 1;
-    }
-    return ((count > 1) ? TS_FALSE : TS_TRUE);
+ts_bool iconfig_ready(void)
+{
+    return (otp_read_word(LAYOUT_OTP_ADDR_ICONFIG_FAIL) == _ICONFIG_OK_VALUE ? TS_TRUE : TS_FALSE);
 }
 
 u32 iconfig_read_word(u32 offset)
@@ -59,15 +55,25 @@ ts_bool iconfig_write_bit(u32 offset, u32 bit)
 
     // NOTE: we have to avoid OTP re-programming it may affect neighbor cells 
     // Read current value
-    if ((otp_read_bit_field(otp_word_addr) & (1 << nibble_index)) == 0)
+    u32 prev_value = otp_read_bit_field(otp_word_addr);
+    if ((prev_value & (1 << nibble_index)) == 0)
     {   // Current config bit is already cleared
         return TS_TRUE; // return ok, the state is what we want
     }
 
     otp_write_word(otp_word_addr, ~nibble_mask);
 
-    // we have to verify write, at least 3 bits of 4 must be flipped to 0
-    u32 read_value = otp_read_word(otp_word_addr) & nibble_mask;
+    // NOTE: due to ECC and potential OTP error it may happen that other 
+    //       i-config bit flips, so we have to check state of whole word
+    u32 read_value = otp_read_bit_field(otp_word_addr);
 
-    return (_nibble_is_cleared(read_value >> (nibble_index << 2)));
+    if ((prev_value & ~(1 << nibble_index)) == read_value)
+    {   // we have correct value, only the requested bit was cleared
+        return TS_TRUE;
+    }
+
+    // this is fatal HW error, the chip cant be configured
+    // we have to permanently switch to alarm and chip is unusable 
+    otp_write_word(LAYOUT_OTP_ADDR_ICONFIG_FAIL, _ICONFIG_FAIL_VALUE);
+    return TS_FALSE;
 }

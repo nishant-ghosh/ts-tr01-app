@@ -11,6 +11,11 @@
 #define ICONFIG_H
 
 #include "type.h"
+/**
+ * @brief Check OTP heath state.
+ * @return `TS_TRUE` if OTP is usable, `TS_FALSE` otherwise.
+ */
+ts_bool iconfig_ready(void);
 
 /**
  * @brief Reads single word of I-Config from OTP.
