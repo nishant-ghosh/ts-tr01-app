@@ -256,16 +256,24 @@ static void _detect_config_tampering(void)
 }
 
 void main_sleep_rq(void)
-{   // request for deep-sleep mode
+{   // request for sleep mode
     // postpone the sleep until response correctly sent
     _sleep_rq = TS_TRUE;
+    
+    // sleep request was send using L2, so we can close session immediately
+    session_close();
 }
 
+#if DEEP_SLEEP_ENABLE == 1
 void main_deep_sleep_rq(void)
 {   // request for deep-sleep mode
     // postpone the sleep until response correctly sent
     _deep_sleep_rq = TS_TRUE;
+
+    // deep-sleep request was send using L2, so we can close session immediately
+    session_close();
 }
+#endif // DEEP_SLEEP_ENABLE
 
 static void _sleep_now(void)
 {
