@@ -143,6 +143,9 @@ commands:
     description: Invalidate Pairing Key in a slot
     description_long: Command to invalidate the X25519 public key in a Pairing Key slot.
     message_id: 0x12
+    result:
+      choices:
+        - <<: *_SLOT_EMPTY
     function:
         input:
           - <<: *_pairing_key_slot_field

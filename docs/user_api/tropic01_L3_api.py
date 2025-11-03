@@ -1,6 +1,6 @@
-# GENERATED ON 2025-10-31 15:03:26.543809
+# GENERATED ON 2025-11-03 08:59:48.622060
 # BY API_GENERATOR VERSION 1.7
-# INPUT FILE: 860C832B42FA4A8A4B19C4FA485AE1A4907E1C58C1A9D52302901BFB55FDC0B3
+# INPUT FILE: 408A08801BCA7232774AD6808538C3E70F02A1DE251A7AFE8F89F60DB5D7898A
 #
 # Copyright 2024 TropicSquare
 # SPDX-License-Identifier: Apache-2.0
@@ -151,7 +151,9 @@ class TsL3PairingKeyInvalidateCommand(APIL3Command, id=L3Enum.PAIRING_KEY_INVALI
 
 
 class TsL3PairingKeyInvalidateResult(APIL3Result, id=L3Enum.PAIRING_KEY_INVALIDATE):
-    pass
+    class ResultEnum(HexReprIntEnum):
+        SLOT_EMPTY = 0x15
+        """The requested slot is empty and contains no valid data."""
 
 
 class TsL3RConfigWriteCommand(APIL3Command, id=L3Enum.R_CONFIG_WRITE):
