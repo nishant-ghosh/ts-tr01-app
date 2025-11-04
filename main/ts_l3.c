@@ -84,7 +84,7 @@ ts_l3_result_t ts_l3_pairing_key_write(ts_l3_pairing_key_write_output_t *output,
     }
     if (pairing_key_state(input->slot) != TS_L3_RESULT_SLOT_EMPTY)
     {
-        return TS_L3_RESULT_SLOT_NOT_EMPTY;
+        return TS_L3_RESULT_FAILED;
     }
     return (pairing_key_write(input->slot, input->s_hipub) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_HARDWARE_FAIL;
 }
@@ -126,7 +126,7 @@ ts_l3_result_t ts_l3_pairing_key_invalidate(ts_l3_pairing_key_invalidate_output_
     case TS_L3_RESULT_SLOT_INVALID:
         return TS_L3_RESULT_OK; // already invalidated
     case TS_L3_RESULT_SLOT_EMPTY:
-        return TS_L3_RESULT_SLOT_EMPTY; // slot is empty, refuse to invalidate
+        return TS_L3_RESULT_FAILED; // slot is empty, refuse to invalidate
     default:
         break;
     }
@@ -148,7 +148,7 @@ ts_l3_result_t ts_l3_r_config_write(ts_l3_r_config_write_output_t *output, ts_l3
     u32 address = LAYOUT_FLASH_ADDR_R_CONFIG + input->address;
     if (flash_read_word(address) != FLASH_EMPTY_VALUE)
     {
-        return TS_L3_RESULT_SLOT_NOT_EMPTY;
+        return TS_L3_RESULT_FAILED;
     }
     if (flash_safe_write_word(address, input->value) != TS_TRUE)
     {

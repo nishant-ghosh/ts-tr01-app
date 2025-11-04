@@ -1,6 +1,6 @@
-# GENERATED ON 2025-11-03 08:59:48.622060
+# GENERATED ON 2025-11-04 12:05:54.768349
 # BY API_GENERATOR VERSION 1.7
-# INPUT FILE: 408A08801BCA7232774AD6808538C3E70F02A1DE251A7AFE8F89F60DB5D7898A
+# INPUT FILE: 7D8CA2807C1BE7A130160FD33DA69D12DB82E78D29EE7E37DA93F9FF05ABA7AF
 #
 # Copyright 2024 TropicSquare
 # SPDX-License-Identifier: Apache-2.0
@@ -101,8 +101,6 @@ class TsL3PairingKeyWriteCommand(APIL3Command, id=L3Enum.PAIRING_KEY_WRITE):
 
 class TsL3PairingKeyWriteResult(APIL3Result, id=L3Enum.PAIRING_KEY_WRITE):
     class ResultEnum(HexReprIntEnum):
-        SLOT_NOT_EMPTY = 0x10
-        """The word is already written."""
         HARDWARE_FAIL = 0x17
         """In case an HW error occurred during writing to OTP and the slot
             was invalidated and permanently lost."""
@@ -152,8 +150,8 @@ class TsL3PairingKeyInvalidateCommand(APIL3Command, id=L3Enum.PAIRING_KEY_INVALI
 
 class TsL3PairingKeyInvalidateResult(APIL3Result, id=L3Enum.PAIRING_KEY_INVALIDATE):
     class ResultEnum(HexReprIntEnum):
-        SLOT_EMPTY = 0x15
-        """The requested slot is empty and contains no valid data."""
+        HARDWARE_FAIL = 0x17
+        """In case of some HW error."""
 
 
 class TsL3RConfigWriteCommand(APIL3Command, id=L3Enum.R_CONFIG_WRITE):
@@ -167,8 +165,6 @@ class TsL3RConfigWriteCommand(APIL3Command, id=L3Enum.R_CONFIG_WRITE):
 
 class TsL3RConfigWriteResult(APIL3Result, id=L3Enum.R_CONFIG_WRITE):
     class ResultEnum(HexReprIntEnum):
-        SLOT_NOT_EMPTY = 0x10
-        """The word is already written."""
         HARDWARE_FAIL = 0x17
         """In case of some HW error."""
 

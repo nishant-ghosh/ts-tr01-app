@@ -113,7 +113,6 @@ commands:
         output: []
     result:
       choices:
-        - <<: *_SLOT_NOT_EMPTY
         - <<: *_HARDWARE_FAIL
           description: In case an HW error occurred during writing to OTP and the slot was invalidated and permanently lost.
 
@@ -145,7 +144,7 @@ commands:
     message_id: 0x12
     result:
       choices:
-        - <<: *_SLOT_EMPTY
+        - <<: *_HARDWARE_FAIL
     function:
         input:
           - <<: *_pairing_key_slot_field
@@ -179,7 +178,6 @@ commands:
         output: []
     result:
       choices:
-        - <<: *_SLOT_NOT_EMPTY
         - <<: *_HARDWARE_FAIL
 
   #################################################################################################
