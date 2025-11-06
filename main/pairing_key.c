@@ -36,13 +36,13 @@ u8 pairing_key_state(pairing_key_slot_t slot)
     
     if (state == _PAIRING_KEY_STATE_EMPTY)
     {
-        return TS_L3_RESULT_PAIRING_KEY_EMPTY;
+        return TS_L3_RESULT_SLOT_EMPTY;
     }
     if (state == _PAIRING_KEY_STATE_VALID)
     {
         return TS_L3_RESULT_OK;
     }
-    return TS_L3_RESULT_PAIRING_KEY_INVALID;
+    return TS_L3_RESULT_SLOT_INVALID;
 }
 
 void pairing_key_read(u8 *dest, pairing_key_slot_t slot)
@@ -99,6 +99,6 @@ ts_bool pairing_key_invalidate(pairing_key_slot_t slot)
     }
 
     // verify invalidation was successful  
-    return (pairing_key_state(slot) == TS_L3_RESULT_PAIRING_KEY_INVALID) ?  TS_TRUE : TS_FALSE;
+    return (pairing_key_state(slot) == TS_L3_RESULT_SLOT_INVALID) ?  TS_TRUE : TS_FALSE;
 }
 

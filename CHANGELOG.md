@@ -9,9 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - API: increase size of User Data slot to 475 Bytes
+- API: changed L3 error result codes (name changes and added `TS_L3_RESULT_HARDWARE_FAIL`)
+- added OTP write verification for I-config and pairing key write
+- added OTP programming pulse configuration (using `OTP_ADDR_TIMING`)
 
 ### Fixed
 - Response to `STARTUP_REQ` could be incomplete
+- session closed immediately after L2 `Sleep_Req` (avoid processing L3 command send instantly after `Sleep_Req`)
 
 ## [1.0.1] - 2025-09-25
 

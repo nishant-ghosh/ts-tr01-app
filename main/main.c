@@ -42,6 +42,7 @@ LOG_DEF("MAIN");
 enum {
     _MAIN_ERR_SHM       = 1,
     _MAIN_ERR_TAMPERING = 2,
+    _MAIN_ERR_OTP_FAIL  = 3,
     _MAIN_ERR_ALARM     = 0x80000000
 };
 
@@ -255,17 +256,34 @@ static void _detect_config_tampering(void)
     }
 }
 
-void main_sleep_rq(void)
-{   // request for deep-sleep mode
-    // postpone the sleep until response correctly sent
-    _sleep_rq = TS_TRUE;
+static void _iconfig_health_check(void)
+{
+    if (iconfig_ready() != TS_TRUE)
+    {   // OTP HW error detected, chip is unusable
+        LOG_ERROR_NUM(_MAIN_ERR_OTP_FAIL);
+        os_alarm();
+    }
 }
 
+void main_sleep_rq(void)
+{   // request for sleep mode
+    // postpone the sleep until response correctly sent
+    _sleep_rq = TS_TRUE;
+    
+    // sleep request was send using L2, so we can close session immediately
+    session_close();
+}
+
+#if DEEP_SLEEP_ENABLE == 1
 void main_deep_sleep_rq(void)
 {   // request for deep-sleep mode
     // postpone the sleep until response correctly sent
     _deep_sleep_rq = TS_TRUE;
+
+    // deep-sleep request was send using L2, so we can close session immediately
+    session_close();
 }
+#endif // DEEP_SLEEP_ENABLE
 
 static void _sleep_now(void)
 {
@@ -429,8 +447,10 @@ int main(void)
 
     flash_init();
     otp_init();
+    otp_timing_init();
     ptrng_init();
     _prng_seed();
+    _iconfig_health_check();
     _detect_config_tampering();
 
     session_init();

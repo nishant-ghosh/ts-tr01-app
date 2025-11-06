@@ -1,6 +1,52 @@
-version: 1.0.0
-commands:
+version: 1.1.0
 
+l3_results:
+  - &_OK
+    name: OK
+    value: 0xC3
+    description: Command executed successfully. 
+  - &_FAILED
+    name: FAILED
+    value: 0x3C
+    description: Generic command failure. 
+  - &_UNAUTHORIZED
+    name: UNAUTHORIZED
+    value: 1
+    description: Unauthorized access.
+  - &_INVALID_CMD
+    name: INVALID_CMD
+    value: 2
+    description: Invalid or unsupported command identifier.
+  - &_SLOT_NOT_EMPTY
+    name: SLOT_NOT_EMPTY
+    value: 0x10
+    description: The word is already written.
+  - &_INVALID_KEY
+    name: INVALID_KEY
+    value: 0x12
+    description: The key in selected slot is invalid or does not exist. 
+  - &_UPDATE_ERR
+    name: UPDATE_ERR
+    value: 0x13
+    description: Update operation failed (i.e. mcounter done at 0).
+  - &_COUNTER_INVALID
+    name: COUNTER_INVALID
+    value: 0x14
+    description: The counter disabled or locked. 
+  - &_SLOT_EMPTY
+    name: SLOT_EMPTY
+    value: 0x15
+    description: The requested slot is empty and contains no valid data.
+  - &_SLOT_INVALID
+    name: SLOT_INVALID
+    value: 0x16
+    description: The slot content is invalidated.
+  - &_HARDWARE_FAIL
+    name: HARDWARE_FAIL
+    value: 0x17
+    description: In case of some HW error.
+
+commands:
   #################################################################################################
   - name: Ping
   #################################################################################################
@@ -64,8 +110,11 @@ commands:
             description_long: The X25519 public key to be written in the Pairing Key slot specified in the SLOT field.
             type: u8
             size: 32
-
         output: []
+    result:
+      choices:
+        - <<: *_HARDWARE_FAIL
+          description: In case an HW error occurred during writing to OTP and the slot was invalidated and permanently lost.
 
   #################################################################################################
   - name: Pairing_Key_Read
@@ -75,11 +124,8 @@ commands:
     message_id: 0x11
     result:
       choices:
-        - name: PAIRING_KEY_EMPTY
-          value: 0x15
-          description: The Pairing key slot is in "Blank" state. A Pairing Key has not been written to it yet.
-        - name: PAIRING_KEY_INVALID
-          value: 0x16
+        - <<: *_SLOT_EMPTY
+        - <<: *_SLOT_INVALID
           description: The Pairing key slot is in "Invalidated" state. The Pairing key has been invalidated.
     function:
         input:
@@ -96,6 +142,9 @@ commands:
     description: Invalidate Pairing Key in a slot
     description_long: Command to invalidate the X25519 public key in a Pairing Key slot.
     message_id: 0x12
+    result:
+      choices:
+        - <<: *_HARDWARE_FAIL
     function:
         input:
           - <<: *_pairing_key_slot_field
@@ -127,6 +176,9 @@ commands:
             type: u32
             size: 1
         output: []
+    result:
+      choices:
+        - <<: *_HARDWARE_FAIL
 
   #################################################################################################
   - name: R_Config_Read
@@ -170,6 +222,13 @@ commands:
             size: 1
         output: []
 
+    result:
+      choices:
+        - <<: *_HARDWARE_FAIL
+          description: |
+            In case an HW error occurred during writing to OTP. 
+            This is fatal error and the chip will be switched permanently to ALARM.
+
   #################################################################################################
   - name: I_Config_Read
   #################################################################################################
@@ -194,9 +253,8 @@ commands:
     message_id: 0x40
     result:
       choices:
-        - name: WRITE_FAIL
-          value: 0x10
-          description: The slot is already written in.
+        - <<: *_SLOT_NOT_EMPTY
+        - <<: *_HARDWARE_FAIL
     function:
         input:
           - &_r_mem_data_udata_slot_field
@@ -341,9 +399,7 @@ commands:
     message_id: 0x62
     result:
       choices:
-        - name: INVALID_KEY
-          value: 0x12
-          description: The key in the requested slot does not exist.
+        - <<: *_INVALID_KEY
     function:
         input:
           - <<: *_ecc_key_slot_field
@@ -404,9 +460,7 @@ commands:
     message_id: 0x70
     result: &_sign_result
       choices:
-        - name: INVALID_KEY
-          value: 0x12
-          description: The key in the requested slot does not exist, or is invalid.
+        - <<: *_INVALID_KEY
     function:
         input:
           - <<: *_ecc_key_slot_field
@@ -517,13 +571,8 @@ commands:
     message_id: 0x81
     result:
       choices:
-        - name: UPDATE_ERR
-          value: 0x13
-          description: Failure to update the specified Monotonic Counter. The Monotonic Counter is already at 0.
-        - &_mcounter_counter_invalid
-          name: COUNTER_INVALID
-          value: 0x14
-          description: The Monotonic Counter detects an attack and is locked. The counter must be reinitialized.
+        - *_UPDATE_ERR
+        - *_COUNTER_INVALID
     function:
         input:
           - <<: *_mcounter_index_field
@@ -539,7 +588,7 @@ commands:
     message_id: 0x82
     result:
       choices:
-        - *_mcounter_counter_invalid
+        - *_COUNTER_INVALID
     function:
         input:
           - <<: *_mcounter_index_field
@@ -585,3 +634,4 @@ commands:
               The data output from the MAC-and-Destroy sequence.
             type: u8
             size: 32
+
