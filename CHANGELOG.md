@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2025-11-07
+
 ### Changed
 - API: increase size of User Data slot to 475 Bytes
 - API: changed L3 error result codes (name changes and added `TS_L3_RESULT_HARDWARE_FAIL`)
