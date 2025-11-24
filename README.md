@@ -39,11 +39,25 @@ For instructions on how to build the FW see [Build in TS private environment](#p
 
 ## Prepare
 
-Make sure submodule is up to date:
+Make sure you have the Docker image prepared, see [Public environment](#pub-docker-environment) above.
 
-`git submodule update --init --recursive`
+To get started, clone this repository and switch into its directory:
+
+```bash
+$ git clone <this git URL> ts-tr01-boot
+$ cd ts-tr01-boot
+```
+Make sure submodules are up to date.
+```bash
+$ git submodule update --init --recursive
+```
+
+[!NOTE]
+Always run previous command after cloning or switching branches that may update submodules.
 
 ## Build steps
+
+Make sure your working directory is this project root.
 
 There are two build scripts available:
 - `build_devel.sh` produces FW for development chip version (latest state)
