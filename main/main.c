@@ -289,7 +289,7 @@ static void _sleep_now(void)
 {
     soc_ctrl_sleep_prepare();
     // now we have disabled SPI ISR
-    if (ui_idle() != TS_TRUE)
+    if (ui_done() != TS_TRUE)
     {   // something happen on SPI recently, dont enter sleep mode
         return;
     }
@@ -471,7 +471,7 @@ int main(void)
 
         if ((ui_idle() == TS_TRUE) && (cmd_l3_idle() == TS_TRUE))
         {
-            if (msg_tx_is_idle() == TS_TRUE)
+            if (ui_done() == TS_TRUE)
             {   // response already read by MCU
                 // process asynchronous commands
                 if (_main_reboot == TS_TRUE)
@@ -500,7 +500,6 @@ int main(void)
                 else
                 {
                     main_soft_sleep();
-                    // os_sleep();
                 }
             }
             else
