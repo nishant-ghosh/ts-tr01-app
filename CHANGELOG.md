@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Response to `STARTUP_REQ` could be incomplete
 - session closed immediately after L2 `Sleep_Req` (avoid processing L3 command send instantly after `Sleep_Req`)
+- `Resend_Req` sometimes returned second previous L3 chunk
 
 ## [1.0.1] - 2025-09-25
 
