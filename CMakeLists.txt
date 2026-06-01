@@ -132,7 +132,7 @@ target_compile_options(${TARGET} PRIVATE -flto)
 # Create assembly file
 add_custom_target(${TARGET_NAME}.s ALL
     DEPENDS ${TARGET}
-    COMMAND ${CMAKE_OBJDUMP} -D -S ${TARGET_DIR}/${TARGET_NAME}.elf > ${TARGET_DIR}/${TARGET_NAME}.s
+    COMMAND ${CMAKE_OBJDUMP} -d -l ${TARGET_DIR}/${TARGET_NAME}.elf > ${TARGET_DIR}/${TARGET_NAME}.s
     COMMENT "Generating *.s file with source interleaving..."
 )
 add_dependencies(${TARGET_NAME}.s ${TARGET_NAME}.elf)
