@@ -50,7 +50,7 @@ set (DIR_UT ${DIR_SW_ROOT}/ut)
 # Optimalization flags
 #   - for full featured debug must be "-O0 -g"
 #   - for size optimalization use "-Os"
-set (OPT "-Os \
+set (OPT "-Os -g \
          -ffunction-sections \
          -fdata-sections \
          -fomit-frame-pointer")
@@ -120,7 +120,7 @@ project(${TARGET} C ASM) # must be placed after toolchain setup
 add_subdirectory (${DIR_MAIN} ${TARGET_DIR})
 
 target_link_libraries (${TARGET} PRIVATE ${SDK_TARGET} ${TESTS_TARGET})
-target_link_libraries (${TARGET} PRIVATE -Wl,--gc-sections,-Bstatic,-L${DIR_CSP},-T${DIR_CSP}/${LINKER_SCRIPT},--strip-debug,--print-memory-usage,-Map=${TARGET_NAME}.map)
+target_link_libraries (${TARGET} PRIVATE -Wl,--gc-sections,-Bstatic,-L${DIR_CSP},-T${DIR_CSP}/${LINKER_SCRIPT},--print-memory-usage,-Map=${TARGET_NAME}.map)
 
 # Option "-flto" == Link-time optimization reduce some more code, but must be set only for final TARGET
 target_compile_options(${TARGET} PRIVATE -flto)
@@ -132,10 +132,16 @@ target_compile_options(${TARGET} PRIVATE -flto)
 # Create assembly file
 add_custom_target(${TARGET_NAME}.s ALL
     DEPENDS ${TARGET}
-    COMMAND ${CMAKE_OBJDUMP} -D ${TARGET_DIR}/${TARGET_NAME}.elf > ${TARGET_DIR}/${TARGET_NAME}.s
-    COMMENT "Generating *.s file..."
+    COMMAND ${CMAKE_OBJDUMP} -D -S ${TARGET_DIR}/${TARGET_NAME}.elf > ${TARGET_DIR}/${TARGET_NAME}.s
+    COMMENT "Generating *.s file with source interleaving..."
 )
 add_dependencies(${TARGET_NAME}.s ${TARGET_NAME}.elf)
+
+add_custom_target(${TARGET_NAME}_stripped.elf ALL
+    DEPENDS ${TARGET_NAME}.s   # ensure .s is generated first from unstripped ELF
+    COMMAND ${CMAKE_OBJCOPY} --strip-debug ${TARGET_DIR}/${TARGET_NAME}.elf ${TARGET_DIR}/${TARGET_NAME}_stripped.elf
+    COMMENT "Creating stripped ELF for deployment..."
+)
 
 # Create hex file (byte oriented)
 add_custom_target(${TARGET_NAME}.hex ALL
