@@ -5,6 +5,7 @@ variables:
 stages:
     - build_doc
     - build
+    - test
     - publish
 
 ###################################################################################################
@@ -38,6 +39,49 @@ fw_build:
     artifacts:
         paths:
             - build
+
+###################################################################################################
+# Static analysis (CodeChecker)
+#
+# `CodeChecker check` exits 2 when any finding is reported. We swallow
+# that with `|| true` so the export steps always run; `CodeChecker
+# parse -e html` is the gate — it exits 2 on findings, which fails the
+# job and (since allow_failure is not set) the pipeline.
+#
+# `parse -e codeclimate` produces a Code Climate JSON consumed by
+# GitLab's `reports.codequality` artifact, which surfaces findings
+# inline on the MR diff. It is run *before* the html gate with `|| true`
+# so its exit code does not race the gate; the JSON file is written
+# before parse exits regardless of finding count, and `when: always`
+# uploads both artifacts on failed runs so reviewers can inspect
+# findings from the MR page.
+#
+# No `only:`/`rules:` here on purpose — the job runs in the normal branch
+# pipeline alongside fw_build. Scoping it to `merge_requests` makes GitLab
+# spawn a separate detached MR pipeline, splitting the analysis off from
+# the build; running on every push also keeps the master Code Quality
+# baseline seeded.
+###################################################################################################
+static_analysis:
+    stage: test
+    tags:
+        - shell
+    script:
+        - source ./setup_env
+        - CodeChecker check
+            -b "./scripts/codechecker/codechecker_build.sh"
+            --config ./scripts/codechecker/codechecker_config.yml
+            || true
+        - CodeChecker parse -e codeclimate ./.codechecker/reports -o ./.codechecker/reports.json
+            --trim-path-prefix "$CI_PROJECT_DIR/" || true
+        - CodeChecker parse -e html ./.codechecker/reports -o ./.codechecker/reports_html
+    artifacts:
+        when: always
+        paths:
+            - .codechecker/reports_html
+        reports:
+            codequality: .codechecker/reports.json
+        expire_in: 2 weeks
 
 ###################################################################################################
 # Publish documentation
