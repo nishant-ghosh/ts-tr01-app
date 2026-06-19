@@ -340,6 +340,7 @@ ts_bool secchnl_handshake(u8 pkey_index, u8 e_hpub[SCB_KEY_SIZE])
     // we need to keep hash for i.e. ecdsa signing
     memcpy(_ctx.hash, hsk.hash, sizeof(_ctx.hash));
 
+    memset(&hsk, 0, sizeof(hsk)); // clear sensitive values from stack before returning
     return TS_TRUE;
 #undef CHECK
 }
