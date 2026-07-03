@@ -454,7 +454,7 @@ int main(void)
     _detect_config_tampering();
 
     session_init();
-    edb_init(&edb_cfg);
+    edb_init_cfg(&edb_cfg);
     kdb_config_init();
     macandd_init();
 
