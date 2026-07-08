@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Fix CHIP_STATUS initialization sequence by calling `spi_ll_init(TS_CHIP_ST_IDLE)` in the beginning of `main()` to perform minimal SPI driver initialization.
+
+### Removed
+- Remove redundant `spi_set_chip_status(TS_CHIP_ST_IDLE)` call before the main application loop (CHIP_STATUS already initialized by calling `spi_ll_init()`).
+
 ## [2.0.0] - 2025-11-18
 
 ### Changed
