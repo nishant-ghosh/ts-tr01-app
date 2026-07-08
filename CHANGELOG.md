@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fix CHIP_STATUS initialization sequence by calling `spi_ll_init(TS_CHIP_ST_IDLE)` in the beginning of `main()` to perform minimal SPI driver initialization.
+- `Resend_Req` arriving during a multi-chunk L3 result could double-encrypt the result (second AES-GCM tag) or prematurely advance to the next chunk.
+
+### Changed
+- bump SDK (`edb_init()` renamed to `edb_init_cfg()`, resend-request stream API).
 
 ### Removed
 - Remove redundant `spi_set_chip_status(TS_CHIP_ST_IDLE)` call before the main application loop (CHIP_STATUS already initialized by calling `spi_ll_init()`).
