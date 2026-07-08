@@ -289,7 +289,9 @@ ts_bool secchnl_handshake(u8 pkey_index, u8 e_hpub[SCB_KEY_SIZE])
      3) Calculate the X25519 function
      4) Calculate the HKDF function
     */
-#define CHECK(func) if((func) != TS_TRUE) { return TS_FALSE; }
+
+    // erase sensitive values from stack before returning
+#define CHECK(func) if((func) != TS_TRUE) { memerase_safe(&hsk, sizeof(hsk)); return TS_FALSE; }
     scb_handshake_context_t hsk;
 
     secchnl_reset();
@@ -340,7 +342,7 @@ ts_bool secchnl_handshake(u8 pkey_index, u8 e_hpub[SCB_KEY_SIZE])
     // we need to keep hash for i.e. ecdsa signing
     memcpy(_ctx.hash, hsk.hash, sizeof(_ctx.hash));
 
-    memset(&hsk, 0, sizeof(hsk)); // clear sensitive values from stack before returning
+    memerase_safe(&hsk, sizeof(hsk)); // erase sensitive values from stack before returning
     return TS_TRUE;
 #undef CHECK
 }

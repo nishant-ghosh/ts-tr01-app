@@ -19,6 +19,7 @@
 #include "ui.h"
 #include "cpb.h"
 #include "session.h"
+#include "util.h"
 
 
 LOG_DEF("CMD3");
@@ -195,7 +196,7 @@ static ts_bool cmd_l3_exec(void)
         break;
     }
     // clear possible sensitive data in buffer
-    memset(_result_buffer, 0, sizeof(_result_buffer));
+    memerase_safe(_result_buffer, sizeof(_result_buffer));
 
     if (result == TS_L3_RESULT_INVALID_LENGTH)
     {   // invalid command usage cause session close
