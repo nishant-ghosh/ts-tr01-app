@@ -67,11 +67,12 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
 
     OS_SANITY_NULL(key);
 
+    // check address is withing bounds
+    OS_ASSERT(addr + LAYOUT_OTP_KEY_SIZE - sizeof(u32) < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
+
     u32 tmp;
     for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
     {
-        OS_ASSERT(addr + i < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
-
         memcpy((u8 *)&tmp, key + i, sizeof(u32));
         if (otp_write_word_verify(addr + i,tmp) != TS_TRUE)
         {
