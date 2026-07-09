@@ -51,7 +51,7 @@ enum {
 #if CSP_VERSION == CSP_VERSION_TR01C
   // release CSP version, normal situation
 #elif CSP_VERSION == CSP_VERSION_DEVELOPMENT
-  #warning "selected development CSP version"
+  #pragma message "selected development CSP version"
 #else
   #error "unknown CSP version"
 #endif
