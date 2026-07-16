@@ -422,6 +422,9 @@ int main(void)
     
     os_init();
 
+    // Minimal SPI initialization to get status byte working
+    spi_ll_init(TS_CHIP_ST_IDLE);
+
     if (shm_ok() != TS_TRUE)
     {   // shm should be prepared by bootloader
         LOG_ERROR_NUM(_MAIN_ERR_SHM);
@@ -461,8 +464,6 @@ int main(void)
     mcounter_main_init();
     cmd_l3_init();
     // NOTE: we dont init PUF which was initialized by bootloader
-
-    spi_set_chip_status(TS_CHIP_ST_IDLE);
 
     while (1)
     {   // main application loop
