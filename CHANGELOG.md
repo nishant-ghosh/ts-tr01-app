@@ -5,14 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.0] - 2026-07-21
+
+### Changed
+- bump SDK (`edb_init()` renamed to `edb_init_cfg()`, resend-request stream API).
+- Adjusted PTRNG online test threshold to reduce false positive alarm.
 
 ### Fixed
 - Fix CHIP_STATUS initialization sequence by calling `spi_ll_init(TS_CHIP_ST_IDLE)` in the beginning of `main()` to perform minimal SPI driver initialization.
 - `Resend_Req` arriving during a multi-chunk L3 result could double-encrypt the result (second AES-GCM tag) or prematurely advance to the next chunk.
-
-### Changed
-- bump SDK (`edb_init()` renamed to `edb_init_cfg()`, resend-request stream API).
+- Docs(User API): fixed typo in reset value of CFG_GPO register.
+- Via SDK: writes to FLASH `CONFIG[PAGE]` were ignored after the ECO change; the FSS config now sets `FSS_EN`, waits for `STATUS[IDLE]`, then writes `CONFIG` (`PAGE` is read-only while not idle).
+- Via SDK: SPI ISR/main shared state made `volatile` so it survives LTO (ETR01FW-278).
+- Via SDK: flush the Serial Subsystem request queue right before `CHIP_STATUS.READY` is first set, and drop the SS reset from `spi_ll_init()` (READY is fully defined by POR reset).
 
 ### Removed
 - Remove redundant `spi_set_chip_status(TS_CHIP_ST_IDLE)` call before the main application loop (CHIP_STATUS already initialized by calling `spi_ll_init()`).
