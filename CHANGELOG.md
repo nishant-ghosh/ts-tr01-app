@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - bump SDK (`edb_init()` renamed to `edb_init_cfg()`, resend-request stream API).
-- Adjusted PTRNG online test threshold to reduce false positive alarm.
+- PTRNG online test threshold update for reliability improvement.
 
 ### Fixed
 - Fix CHIP_STATUS initialization sequence by calling `spi_ll_init(TS_CHIP_ST_IDLE)` in the beginning of `main()` to perform minimal SPI driver initialization.
