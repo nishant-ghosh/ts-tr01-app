@@ -33,7 +33,7 @@ addrmap {
 
         field {
             name = "GPO_FUNC";
-            desc = "GPO pin functinality. Common for immutable and mutable FW.";
+            desc = "GPO pin functionality. Common for immutable and mutable FW.";
             reset = 0x7;
             encode = f_gpo_func_encoding;
             woclr;
