@@ -25,7 +25,7 @@
       <reset>0x7</reset>
       <lowidx>0</lowidx>
       <width>3</width>
-      <longtext><![CDATA[GPO pin functinality. Common for immutable and mutable FW.]]></longtext>
+      <longtext><![CDATA[GPO pin functionality. Common for immutable and mutable FW.]]></longtext>
       <enum_encode>
         <enc_name>f_gpo_func_encoding</enc_name>
         <enc_elem>
