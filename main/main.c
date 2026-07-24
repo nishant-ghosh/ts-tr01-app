@@ -33,6 +33,7 @@
 #include "sec_cntr.h"
 #include "sec_cntr_regs.h"
 #include "soc_ctrl.h"
+#include "ts_rd_bool.h"
 #include "edb.h"
 #include "kdb_config.h"
 #include "session.h"
@@ -57,10 +58,10 @@ enum {
 #endif
 
 typedef struct {
+    ts_rd_bool alarm_detected;  /**< request to enter alarm mode */
     ts_bool sleep_rq;          /**< request to enter sleep mode */
     ts_bool deep_sleep_rq;     /**< request to enter deep sleep mode */
     ts_bool do_reboot;         /**< request to reboot */
-    ts_bool alarm_detected;    /**< request to enter alarm mode */
     ts_bool debug_out_enabled;
 } main_state_t;
 
@@ -399,7 +400,7 @@ void os_alarm(void)
 void os_alarm_isr(void)
 {   // reimplemented __WEAK dummy function from os.c
     spi_set_chip_status(TS_CHIP_ST_ALARM);
-    _state.alarm_detected = TS_TRUE;
+    _state.alarm_detected = TS_RD_TRUE;
     // NOTE: to have debug messages working, we cant enter dead loop and issue the ISR never ends
 }
 
@@ -415,7 +416,7 @@ void main_reboot_rq(u32 cmd)
 
 int main(void)
 {
-    _state.alarm_detected = TS_FALSE;
+    _state.alarm_detected = TS_RD_FALSE;
     _state.do_reboot = TS_FALSE;
     _state.sleep_rq = TS_FALSE;
     _state.deep_sleep_rq = TS_FALSE;
@@ -435,7 +436,8 @@ int main(void)
     _state.debug_out_enabled = _get_cfg_debug_bit(BOOTLOADER_CO_CFG_DEBUG_FW_LOG_EN_MASK);
 
     _sec_cntr_configure_workaround();
-    
+    sec_cntr_init_app();
+
     ui_init(&_ui_rx_callback);
 
     LOG_DEBUG("start, v: %x", shm_read(SHM_CPU_FW_VERSION));
@@ -511,8 +513,19 @@ int main(void)
             }
         }
 
-        if (_state.alarm_detected != TS_FALSE)
+        if (_state.alarm_detected.w1 != TS_RD_FALSE.w1)
+        {
             break;
+        }
+        if (_state.alarm_detected.w2 != TS_RD_FALSE.w2)
+        {
+            break;
+        }
+        if (sec_cntr_get_active_alarms())
+        {   // Normally sensors make ISR alarm os_alarm_isr()
+            // This is independent check as part of hardening
+            break;
+        }
     }
 
 alarm_loop:
