@@ -522,8 +522,10 @@ int main(void)
             break;
         }
         if (sec_cntr_get_active_alarms())
-        {   // Normally sensors make ISR alarm os_alarm_isr()
-            // This is independent check as part of hardening
+        {   // Under normal conditions a sec_cntr alarm raises an IRQ, whose handler calls
+            // os_alarm_isr() -> sets _state.alarm_detected, so it is normally caught by the
+            // checks above. This directly polls the latched HW alarm status as an independent,
+            // redundant path hardening against FI (skipped ISR / corrupted flag).
             break;
         }
     }
