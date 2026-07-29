@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Add `memerase_safe` to suitable places in code to remove sensitive values
+- Refactor the globals state into `main_state_t` to match bootloader
+- Harden the `main_state_t.alarm_detected` flag to use `ts_rd_bool`
 
 ## [2.1.0] - 2026-07-21
 
