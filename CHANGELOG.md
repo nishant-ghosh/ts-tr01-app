@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refactor the globals state into `main_state_t` to match bootloader
 - Harden the `main_state_t.alarm_detected` flag to use `ts_rd_bool`
 
+### Fixed
+- Make the member `alarm_detected` of `main_state_t` `volatile`, as it is set in ISRs.
+- `os_alarm()`: use `ARCH_READ_RETURN_ADDRESS` macro instead of plain `asm` to read the `ra` register.
+
 ## [2.1.0] - 2026-07-21
 
 ### Changed
