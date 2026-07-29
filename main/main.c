@@ -33,6 +33,7 @@
 #include "sec_cntr.h"
 #include "sec_cntr_regs.h"
 #include "soc_ctrl.h"
+#include "ts_rd_bool.h"
 #include "edb.h"
 #include "kdb_config.h"
 #include "session.h"
@@ -56,12 +57,15 @@ enum {
   #error "unknown CSP version"
 #endif
 
-static ts_bool _sleep_rq;      /**< request to enter sleep mode */
-static ts_bool _deep_sleep_rq; /**< request to enter deep sleep mode */
-static ts_bool _main_reboot;   /**< request to reboot */
-static ts_bool _set_alarm;     /**< request to enter alarm mode */
+typedef struct {
+    ts_rd_bool alarm_detected;  /**< request to enter alarm mode */
+    ts_bool sleep_rq;          /**< request to enter sleep mode */
+    ts_bool deep_sleep_rq;     /**< request to enter deep sleep mode */
+    ts_bool do_reboot;         /**< request to reboot */
+    ts_bool debug_out_enabled;
+} main_state_t;
 
-static ts_bool _debug_out_enabled;
+static main_state_t _state;
 
 /**
  * @brief Entropy Distribution Block configuration
@@ -170,7 +174,7 @@ static ts_bool _ui_rx_callback(msg_t *msg)
         
 #if (TS_LOG_SPI == 1)
     case TS_L2_GET_LOG_REQ:
-        if (_debug_out_enabled == TS_TRUE)
+        if (_state.debug_out_enabled == TS_TRUE)
         {
             CMD_EXECUTE(ts_l2_get_log_req);
         }
@@ -268,7 +272,7 @@ static void _iconfig_health_check(void)
 void main_sleep_rq(void)
 {   // request for sleep mode
     // postpone the sleep until response correctly sent
-    _sleep_rq = TS_TRUE;
+    _state.sleep_rq = TS_TRUE;
     
     // sleep request was send using L2, so we can close session immediately
     session_close();
@@ -278,7 +282,7 @@ void main_sleep_rq(void)
 void main_deep_sleep_rq(void)
 {   // request for deep-sleep mode
     // postpone the sleep until response correctly sent
-    _deep_sleep_rq = TS_TRUE;
+    _state.deep_sleep_rq = TS_TRUE;
 
     // deep-sleep request was send using L2, so we can close session immediately
     session_close();
@@ -312,7 +316,7 @@ void main_sleep(void)
     // enter sleep mode until SS interrupt
     _sleep_now();
     // here it continues after interrupt request from SS, but ISR is now disabled
-    _sleep_rq = TS_FALSE;
+    _state.sleep_rq = TS_FALSE;
 
     LOG_DEBUG("wakeup");
 
@@ -353,7 +357,7 @@ void main_deep_sleep(void)
     //
     LOG_ERROR("deep sleep failed");
     // os_reset();
-    _deep_sleep_rq = TS_FALSE;  // in case wake-up happen, switch off deep sleep request
+    _state.deep_sleep_rq = TS_FALSE;  // in case wake-up happen, switch off deep sleep request
 }
 #endif // DEEP_SLEEP_ENABLE == 1
 
@@ -365,7 +369,7 @@ void os_alarm(void)
     LOG_ERROR_NUM(_MAIN_ERR_ALARM + (u32)return_address);
 
 #if TS_LOG_SPI
-    if (_debug_out_enabled == TS_TRUE)
+    if (_state.debug_out_enabled == TS_TRUE)
     {
         ui_init(&_ui_rx_callback); // to be able fetch messages in early alarm case
         debug_crop(TS_L2_MAX_LEN_DATA);
@@ -396,14 +400,14 @@ void os_alarm(void)
 void os_alarm_isr(void)
 {   // reimplemented __WEAK dummy function from os.c
     spi_set_chip_status(TS_CHIP_ST_ALARM);
-    _set_alarm = TS_TRUE;
+    _state.alarm_detected = TS_RD_TRUE;
     // NOTE: to have debug messages working, we cant enter dead loop and issue the ISR never ends
 }
 
 void main_reboot_rq(u32 cmd)
 {
     shm_set(SHM_OFFSET_STATE_COMMAND, cmd);
-    _main_reboot = TS_TRUE;
+    _state.do_reboot = TS_TRUE;
 }
 
 /** 
@@ -412,11 +416,11 @@ void main_reboot_rq(u32 cmd)
 
 int main(void)
 {
-    _set_alarm = TS_FALSE;
-    _main_reboot = TS_FALSE;
-    _sleep_rq = TS_FALSE;
-    _deep_sleep_rq = TS_FALSE;
-    _debug_out_enabled = TS_FALSE;
+    _state.alarm_detected = TS_RD_FALSE;
+    _state.do_reboot = TS_FALSE;
+    _state.sleep_rq = TS_FALSE;
+    _state.deep_sleep_rq = TS_FALSE;
+    _state.debug_out_enabled = TS_FALSE;
     // NOTE: we init static variables here, because our crt.s does not use init table
     //       the reason is memory usege optimization
     
@@ -429,10 +433,11 @@ int main(void)
         goto alarm_loop;
     }
 
-    _debug_out_enabled = _get_cfg_debug_bit(BOOTLOADER_CO_CFG_DEBUG_FW_LOG_EN_MASK);
+    _state.debug_out_enabled = _get_cfg_debug_bit(BOOTLOADER_CO_CFG_DEBUG_FW_LOG_EN_MASK);
 
     _sec_cntr_configure_workaround();
-    
+    sec_cntr_init_app();
+
     ui_init(&_ui_rx_callback);
 
     LOG_DEBUG("start, v: %x", shm_read(SHM_CPU_FW_VERSION));
@@ -474,7 +479,7 @@ int main(void)
             if (ui_done() == TS_TRUE)
             {   // response already read by MCU
                 // process asynchronous commands
-                if (_main_reboot == TS_TRUE)
+                if (_state.do_reboot == TS_TRUE)
                 {   // there may be last one byte unread (which is already in SPI TX register)
                     // so wait until CSN goes UP 
                     // NOTE: We dont allow main loop to continue, because quick CSN UP & DOWN may be not recognized
@@ -484,7 +489,7 @@ int main(void)
                     os_reset();
                 }
             #if DEEP_SLEEP_ENABLE
-                if (_deep_sleep_rq == TS_TRUE)
+                if (_state.deep_sleep_rq == TS_TRUE)
                 {
                     while (spi_idle() != TS_TRUE)
                     {
@@ -493,7 +498,7 @@ int main(void)
                 }
             #endif // DEEP_SLEEP_ENABLE
 
-                if (_sleep_rq == TS_TRUE)
+                if (_state.sleep_rq == TS_TRUE)
                 {
                     main_sleep();
                 }
@@ -508,8 +513,21 @@ int main(void)
             }
         }
 
-        if (_set_alarm != TS_FALSE)
+        if (_state.alarm_detected.w1 != TS_RD_FALSE.w1)
+        {
             break;
+        }
+        if (_state.alarm_detected.w2 != TS_RD_FALSE.w2)
+        {
+            break;
+        }
+        if (sec_cntr_get_active_alarms())
+        {   // Under normal conditions a sec_cntr alarm raises an IRQ, whose handler calls
+            // os_alarm_isr() -> sets _state.alarm_detected, so it is normally caught by the
+            // checks above. This directly polls the latched HW alarm status as an independent,
+            // redundant path hardening against FI (skipped ISR / corrupted flag).
+            break;
+        }
     }
 
 alarm_loop:
