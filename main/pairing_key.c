@@ -11,6 +11,7 @@
 #include "api.h"
 #include "otp.h"
 #include "layout_otp_app.h"
+#include "util.h"
 
 enum {
     _PAIRING_KEY_STATE_EMPTY  = 0xFF,
@@ -51,11 +52,13 @@ void pairing_key_read(u8 *dest, pairing_key_slot_t slot)
 
     OS_SANITY_NULL(dest);
 
+    u32 tmp;
     for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
     {
-        u32 tmp =  otp_read_word(addr + i);
+        tmp =  otp_read_word(addr + i);
         memcpy(dest + i, &tmp, sizeof(u32));
     }
+    memerase_safe(&tmp, sizeof(tmp)); // clear the key from stack
 }
 
 ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
@@ -64,19 +67,22 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
 
     OS_SANITY_NULL(key);
 
+    // check address is withing bounds
+    OS_ASSERT(addr + LAYOUT_OTP_KEY_SIZE - sizeof(u32) < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
+
+    u32 tmp;
     for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
     {
-        u32 tmp;
         memcpy((u8 *)&tmp, key + i, sizeof(u32));
-
-        OS_ASSERT(addr + i < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
         if (otp_write_word_verify(addr + i,tmp) != TS_TRUE)
         {
             // This is OTP HW error, invalidate key, it is unusable
             pairing_key_invalidate(slot);
+            memerase_safe(&tmp, sizeof(tmp)); // clear the key from stack
             return (TS_FALSE);
         }
     }
+    memerase_safe(&tmp, sizeof(tmp)); // clear the key from stack
 
     // mark as valid key
     otp_write_word(_PAIRING_KEY_STATE_ADDR(slot), _PAIRING_KEY_OTP_VALUE_VALID);
