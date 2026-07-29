@@ -58,10 +58,10 @@ enum {
 #endif
 
 typedef struct {
-    ts_rd_bool alarm_detected;  /**< request to enter alarm mode */
-    ts_bool sleep_rq;          /**< request to enter sleep mode */
-    ts_bool deep_sleep_rq;     /**< request to enter deep sleep mode */
-    ts_bool do_reboot;         /**< request to reboot */
+    volatile ts_rd_bool alarm_detected; /**< request to enter alarm mode */
+    ts_bool sleep_rq;                   /**< request to enter sleep mode */
+    ts_bool deep_sleep_rq;              /**< request to enter deep sleep mode */
+    ts_bool do_reboot;                  /**< request to reboot */
     ts_bool debug_out_enabled;
 } main_state_t;
 
@@ -365,7 +365,7 @@ void os_alarm(void)
 {   // reimplemented __WEAK dummy function from os.c
     void *return_address;
     // Move the value of register "ra" (return address) to return_address
-    asm ("mv %0, ra" : "=r" (return_address) : : "memory");
+    ARCH_READ_RETURN_ADDRESS(return_address);
     LOG_ERROR_NUM(_MAIN_ERR_ALARM + (u32)return_address);
 
 #if TS_LOG_SPI
