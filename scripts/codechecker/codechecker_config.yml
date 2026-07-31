@@ -86,6 +86,6 @@ analyzer:
     # NOTE: must be a single line — the YAML block-scalar form leaves
     # leading/trailing whitespace inside the quoted Checks string and
     # breaks the *last* token's negation match.
-    - --analyzer-config=clang-tidy:Checks=clang-analyzer-*,clang-diagnostic-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,-clang-analyzer-optin.core.EnumCastOutOfRange,bugprone-*,-bugprone-reserved-identifier,-bugprone-easily-swappable-parameters,cert-*,-cert-dcl37-c,-cert-dcl51-cpp,readability-*,-readability-identifier-length,-readability-magic-numbers,-readability-function-cognitive-complexity,performance-*,-performance-no-int-to-ptr
+    - --analyzer-config=clang-tidy:Checks=clang-analyzer-*,clang-diagnostic-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,-clang-analyzer-optin.core.EnumCastOutOfRange,bugprone-*,-bugprone-reserved-identifier,-bugprone-easily-swappable-parameters,cert-*,-cert-dcl37-c,-cert-dcl51-cpp,readability-*,-readability-identifier-length,-readability-magic-numbers,-readability-function-cognitive-complexity,performance-*,-performance-no-int-to-ptr,cppcoreguidelines-*,-cppcoreguidelines-avoid-magic-numbers,-cppcoreguidelines-macro-to-enum,-cppcoreguidelines-avoid-non-const-global-variables
 
     - --clean
