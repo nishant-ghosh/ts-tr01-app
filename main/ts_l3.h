@@ -27,7 +27,7 @@
 /**  
  * @brief The exception here is EdDSA sing, which must be hadled different way due to memory limitation.
  */
-ts_l3_result_t ts_l3_eddsa_sign_raw(u8 *ciphertext, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_eddsa_sign_raw(u8 *ciphertext, ts_l3_len_t ciphertext_len);
 
 #endif // ! TS_L3_H
 
