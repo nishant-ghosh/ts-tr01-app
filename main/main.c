@@ -112,7 +112,9 @@ static void _sec_cntr_configure_workaround(void )
 
     // clear alarm if present
     if (sec_cntr_get_alarms() & _INT_MASK)
+    {
         sec_cntr_clr_alarms(_INT_MASK);
+    }
     
     // re-enable VM/SM channel (according to previous state)
     _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_A_1_ADDR, int_en);
