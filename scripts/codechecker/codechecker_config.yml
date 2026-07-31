@@ -10,6 +10,8 @@ analyzer:
     # 39f6531) and serves as the ratchet-up roadmap. See README.md,
     # section "Static code analysis".
     - --enable=profile:security
+    - --enable=profile:portability
+    - --enable=optin.taint
 
     # The reserved-identifier diagnostics flag the common `_PRIVATE_MACRO`
     # idiom used throughout this codebase. They must be disabled at the
