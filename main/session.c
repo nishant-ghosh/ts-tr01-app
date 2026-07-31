@@ -113,9 +113,9 @@ void session_update_privileges(u8 session_id)
             // each byte LSB in u32 represent one bit in 4-bit dmask
             for (int i = 0; i < _SESSIONS_MAX; i++)
             {
-                if (value & (1u << (i << 3)))
+                if (value & (1U << (i << 3)))
                 {
-                    dmask |= (1u << i);
+                    dmask |= (1U << i);
                 }
             }
         }
