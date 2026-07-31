@@ -346,7 +346,6 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
     mcounter_t c;
     u32 addr;
     u32 value;
-    u32 offset;
 
     if (_id_valid(id) != TS_TRUE)
     {
@@ -379,7 +378,9 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
     {
         return MCOUNTER_COUNTER_INVALID; // counter overflow, maybe some HW error
     }
-    if ((offset = _clear_next_bit(&c)) == 0)
+
+    u32 offset = _clear_next_bit(&c);
+    if (offset == 0)
     {   // sector erase needed
         // this is the risky operation which must be managed as 'atomic'
         value--; // new value to be written
