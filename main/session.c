@@ -82,7 +82,8 @@ void session_update_privileges(u8 session_id)
     for (descriptor_index = 0;  ; descriptor_index++)
     {
         const session_setup_t *ss = &SESSION_SETUP[descriptor_index];
-        u32 value, dmask;
+        u32 value;
+        u32 dmask;
 
         if (ss->cmd == 0)
         {   // end of table
