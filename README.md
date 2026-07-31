@@ -117,16 +117,16 @@ You need to install CodeChecker and dependencies. Check out the [official reposi
 There are 2 options to get reports:
 
 1. Generate HTML report using CLI.
-    - Run following commands:
+    - Run following commands from the repository root:
 
     ```sh
-    CodeChecker check -b "./build_devel.sh" --config ./scripts/codechecker/codechecker_config.yml
-    CodeChecker parse -e html ./.codechecker/reports -o ./.codechecker/reports_html
+    ./scripts/codechecker/codechecker_build.sh # Build App and run CodeChecker
+    CodeChecker parse -e html ./.codechecker/reports -o ./.codechecker/reports_html # Generate HTML report
     ```
 
     - Open `./.codechecker/reports_html/index.html` in your favorite web browser.
 
-2. Use VS Code CodeChecker add-on.
+2. Use VS Code CodeChecker add-on (TODO: fix the configuration below or remove this item).
     - Install the add-on from [marketplace](https://marketplace.visualstudio.com/items?itemName=codechecker.vscode-codechecker).
     - Add these lines to your VS Code's workspace settings (`.vscode/settings.json`):
 

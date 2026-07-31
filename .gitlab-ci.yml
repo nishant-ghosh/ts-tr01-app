@@ -91,10 +91,7 @@ static_analysis:
         - shell
     script:
         - source ./setup_env
-        - CodeChecker check
-            -b "./scripts/codechecker/codechecker_build.sh"
-            --config ./scripts/codechecker/codechecker_config.yml
-            || true
+        - ./scripts/codechecker/codechecker_build.sh || true
         - CodeChecker parse -e codeclimate ./.codechecker/reports -o ./.codechecker/reports.json
             --trim-path-prefix "$CI_PROJECT_DIR/" || true
         - CodeChecker parse -e html ./.codechecker/reports -o ./.codechecker/reports_html
