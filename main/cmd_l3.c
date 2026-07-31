@@ -95,7 +95,8 @@ static ts_bool cmd_l3_exec(void)
     }
     LOG_DEBUG("L3 cmd %d: %x, len: %d", cnt++,  secchnl_get_cmd(), len);
 
-    // NOTE: we dont clear _result_buffer it should be already cleared
+    // Clear L3 result buffer so padding consists of zeros.
+    memset(_result_buffer, 0, sizeof(_result_buffer));
 
     switch (secchnl_get_cmd())
     {
