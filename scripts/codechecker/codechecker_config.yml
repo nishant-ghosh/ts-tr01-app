@@ -63,6 +63,14 @@ analyzer:
     # per-finding if this checker leaves alpha.
     - --disable=alpha.core.CastToStruct
 
+    # cppcheck
+    - --enable=cppcheck-unusedFunction
+    - --enable=cppcheck-redundantCondition
+    - --enable=cppcheck-variableScope
+    - --enable=cppcheck-bufferAccessOutOfBounds
+    - --enable=cppcheck-nullPointer
+    - --enable=cppcheck-invalidPointerCast
+
     - --ctu-all
     - --output=.codechecker/reports
 
