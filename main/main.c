@@ -125,8 +125,10 @@ static ts_bool _ui_rx_callback(msg_t *msg)
 
 #define CMD_EXECUTE(name) \
     do {                  \
-        if ((ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len)) < TS_RESULT_OK) \
-            goto err;     \
+        ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len); \
+        if (ts_result < TS_RESULT_OK) { \
+            goto err;                   \
+        }                               \
     } while (0);
 
     msg_t response;
