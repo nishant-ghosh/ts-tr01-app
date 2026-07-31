@@ -30,7 +30,7 @@ LOG_DEF("MCNT");
 // in case erase is needed we update shadow sector first to have backup and then update main sector
 #define MCOUNTER_ADDRESS(id) (LAYOUT_FLASH_ADDR_MONOTONIC_COUNTERS + ((id) << 10))
 #define MCOUNTER_ADDRESS_SHADOW(id) (MCOUNTER_ADDRESS(id) + FLASH_SECTOR_SIZE)
-#define _BIT_WORDS (FLASH_SECTOR_SIZE/sizeof(u32) - 1)
+#define _BIT_WORDS ((FLASH_SECTOR_SIZE / sizeof(u32)) - 1)
 
 
 
