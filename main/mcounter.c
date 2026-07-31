@@ -71,7 +71,7 @@ static void _id_disable(mcounter_id_t id)
     enabled_mask &= ~(1UL << id);
 }
 
-static ts_bool _empty(u32 *buf, size_t size)
+static ts_bool _empty(const u32 *buf, size_t size)
 {
     size >>= 2; // bytes to words
 
@@ -85,7 +85,7 @@ static ts_bool _empty(u32 *buf, size_t size)
     return TS_TRUE;
 }
 
-static ts_bool _check_bit_field(u32 *buf, size_t size)
+static ts_bool _check_bit_field(const u32 *buf, size_t size)
 {   // check if bit field is consistent == row of zeroes + row of ones
     u32 i;
 
