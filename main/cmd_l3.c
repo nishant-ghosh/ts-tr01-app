@@ -301,8 +301,6 @@ ts_bool cmd_l3_rx_done(void)
 static ts_bool _send_response(void)
 {
     msg_t response;
-    u8 *p;
-    size_t l;
     u8 chunk_size = TS_L3_CHUNK_SIZE;
     ts_bool result = TS_FALSE; // TS_TRUE == all done
 
@@ -310,7 +308,7 @@ static ts_bool _send_response(void)
 
     response.hdr = TS_L2_RESP_RES_CONT;
 
-    p = response.data;
+    u8 *p = response.data;
 
     if (_tx_len_req == 0)
     {   // first part of response
@@ -328,7 +326,7 @@ static ts_bool _send_response(void)
         chunk_size -= _L3_SIZE_LEN;
     }
 
-    l = _tx_len_req - _tx_len; // how much data missing to read
+    size_t l = _tx_len_req - _tx_len; // how much data missing to read
 
     // limit to max chunk size
     if (l > chunk_size)

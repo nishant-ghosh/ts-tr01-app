@@ -84,12 +84,11 @@ ts_bool tls_compute_x25519_sc_st_eh(u8 r3[SPECT_KEY_SIZE])
 
 ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 hash[SCB_HASH_SIZE])
 {
-    ts_bool result;
     spect_write_dram_in(SPECT_INP_ECDSA_SIGN_SCH, hash, SCB_HASH_SIZE);
     spect_write_dram_in(SPECT_INP_ECDSA_SIGN_SCN, (u8 *)&nonce, sizeof(nonce));
 
     puf_wakeup();
-    result = spect_cpb_op_task(SPECT_OP_ID_ECDSA_SIGN, SCB_HASH_SIZE + sizeof(nonce));
+    ts_bool result = spect_cpb_op_task(SPECT_OP_ID_ECDSA_SIGN, SCB_HASH_SIZE + sizeof(nonce));
     puf_suspend();
 
     return (result);
@@ -112,7 +111,6 @@ ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 
 {
     u8 *p = ciphertext;
     size_t l = ciphertext_len;
-    ts_bool result;
 
     // first 16B contains slot needed for SPECT_OP_ID_EDDSA_SET_CONTEXT
   #define DATA_OFFSET 16
@@ -123,7 +121,7 @@ ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 
 
     // Setting context and loading keys
     puf_wakeup();
-    result = _eddsa_set_context(nonce, hash);
+    ts_bool result = _eddsa_set_context(nonce, hash);
     // puf needed only for setup, its done, we can suspend it
     puf_suspend();
 

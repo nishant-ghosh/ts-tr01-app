@@ -94,10 +94,9 @@ static void _sec_cntr_configure_workaround(void )
 #define _INT_MASK  (SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE_N \
                   | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE_N)
 
-    u32 int_en;
     // backup SEC_CNTR_INT_ENA_* 
     // NOTE: we dont mind the SEC_CNTR_INT_ENA_*_2_ADDR registers, the VM is in low part
-    int_en  = _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_A_1_ADDR);
+    u32 int_en = _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_A_1_ADDR);
     int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_B_1_ADDR);
     int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_C_1_ADDR);
 
@@ -224,7 +223,7 @@ static ts_bool _get_cfg_debug_bit(u32 cfg_item)
  */
 static void _prng_seed(void)
 {
-    u32 rnd;
+    u32 rnd = 0;
     ptrng_wakeup(PTRNG1);
     ptrng_read(PTRNG1, (u8 *)&rnd, sizeof(rnd));
     ptrng_suspend(PTRNG1);
@@ -367,7 +366,7 @@ void main_deep_sleep(void)
 
 void os_alarm(void)
 {   // reimplemented __WEAK dummy function from os.c
-    void *return_address;
+    void *return_address = NULL;
     // Move the value of register "ra" (return address) to return_address
     ARCH_READ_RETURN_ADDRESS(return_address);
     LOG_ERROR_NUM(_MAIN_ERR_ALARM + (u32)return_address);

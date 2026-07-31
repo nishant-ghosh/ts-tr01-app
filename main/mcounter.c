@@ -87,7 +87,7 @@ static ts_bool _empty(const u32 *buf, size_t size)
 
 static ts_bool _check_bit_field(const u32 *buf, size_t size)
 {   // check if bit field is consistent == row of zeroes + row of ones
-    u32 i;
+    u32 i = 0;
 
     size >>= 2; // bytes to words
 
@@ -101,8 +101,7 @@ static ts_bool _check_bit_field(const u32 *buf, size_t size)
 
     if (i < size)
     {
-        u32 b;
-
+        u32 b = 0;
         for (b=0; b<32; b++)
         {
             if ((buf[i] & (1UL<<b)) != 0)
@@ -202,9 +201,8 @@ static ts_bool _counter_valid(mcounter_t *c)
  */
 static ts_bool _flash_read_sector_no_ecc(u32 *dest, u32 addr)
 {
-    ts_bool result;
     flash_ecc_disable();
-    result = flash_read_sector(dest, addr);
+    ts_bool result = flash_read_sector(dest, addr);
     flash_ecc_enable();
     return result;
 }
@@ -262,10 +260,9 @@ static ts_bool _overwrite_cnt(u32 addr, mcounter_t *c)
 
 ts_bool mcounter_main_init(void)
 {
-    mcounter_id_t id;
-    mcounter_t c;
+    mcounter_t c = {0};
 
-    for (id=MCOUNTER_ID_MIN; id<=MCOUNTER_ID_MAX; id++)
+    for (mcounter_id_t id = MCOUNTER_ID_MIN; id <= MCOUNTER_ID_MAX; id++)
     {
         u32 addr = MCOUNTER_ADDRESS(id);
 
@@ -312,8 +309,6 @@ ts_bool mcounter_main_init(void)
 
 mcounter_result_e mcounter_init(mcounter_id_t id, u32 value)
 {
-    u32 addr;
-
     if (_id_valid(id) != TS_TRUE)
     {
         return MCOUNTER_FAILED;
@@ -328,7 +323,7 @@ mcounter_result_e mcounter_init(mcounter_id_t id, u32 value)
     {
         return MCOUNTER_FAILED;
     }
-    addr = MCOUNTER_ADDRESS(id);
+    u32 addr = MCOUNTER_ADDRESS(id);
     if (_force_erase_sector(addr) != TS_TRUE)
     {
         return MCOUNTER_FAILED;
@@ -343,10 +338,6 @@ mcounter_result_e mcounter_init(mcounter_id_t id, u32 value)
 
 mcounter_result_e mcounter_update(mcounter_id_t id)
 {
-    mcounter_t c;
-    u32 addr;
-    u32 value;
-
     if (_id_valid(id) != TS_TRUE)
     {
         return MCOUNTER_FAILED;
@@ -355,8 +346,9 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
     {
         return MCOUNTER_COUNTER_INVALID;
     }
-    addr = MCOUNTER_ADDRESS(id);
-    
+
+    mcounter_t c = {0};
+    u32 addr = MCOUNTER_ADDRESS(id);
     if (_flash_read_counter(&c, addr) != TS_TRUE)
     {
         return MCOUNTER_FAILED;
@@ -368,8 +360,7 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
         return MCOUNTER_COUNTER_INVALID;
     }
     
-    value = c.base - _cnt_cleared_bits(&c);
-
+    u32 value = c.base - _cnt_cleared_bits(&c);
     if (value == 0)
     {
         return MCOUNTER_UPDATE_ERR; // counter done, cant decrement
@@ -398,9 +389,8 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
     else
     {   // update appropriate part of sector
         // single bit clear is safe operation and cant cause other bit affecting
-        ts_bool result;
         flash_ecc_disable();
-        result = flash_write_word_verify(addr + (offset<<2), c.bits[offset-1]);
+        ts_bool result = flash_write_word_verify(addr + (offset<<2), c.bits[offset-1]);
         flash_ecc_enable();
         return ((result == TS_TRUE) ? MCOUNTER_OK : MCOUNTER_FAILED);
     }
@@ -409,10 +399,6 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
 
 mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id)
 {
-    mcounter_t c;
-    u32 addr;
-    u32 value;
-
     if (_id_valid(id) != TS_TRUE)
     {
         return MCOUNTER_FAILED;
@@ -421,8 +407,9 @@ mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id)
     {
         return MCOUNTER_COUNTER_INVALID;
     }
-    addr = MCOUNTER_ADDRESS(id);
-    
+
+    mcounter_t c = {0};
+    u32 addr = MCOUNTER_ADDRESS(id);
     if (_flash_read_counter(&c, addr) != TS_TRUE)
     {
         return MCOUNTER_FAILED;
@@ -434,7 +421,7 @@ mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id)
         return MCOUNTER_COUNTER_INVALID;
     }
 
-    value = c.base;
+    u32 value = c.base;
     value -= _cnt_cleared_bits(&c);
     memcpy(dest, &value, sizeof(u32));
     return MCOUNTER_OK;
