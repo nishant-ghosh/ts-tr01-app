@@ -134,11 +134,9 @@ void kdb_config_init(void)
 
     memcpy(config, KDB_CONFIG, sizeof(KDB_CONFIG));
 
-    u32 addr;
-
     for (int i = 0; i < _KDB_CONFIG_ITEMS; i++) {
 
-        addr = config[i].puf_challenge;
+        u32 addr = config[i].puf_challenge;
 
         if (addr != DONT_CARE_INT) {
             config[i].puf_challenge = otp_read_word(addr);
