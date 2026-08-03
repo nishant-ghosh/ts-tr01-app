@@ -1,14 +1,6 @@
 analyzer:
     - --skip=scripts/codechecker/codechecker.skip
 
-    # NOTE: This is an intentionally minimal starting set that is expected
-    # to pass on the current codebase. New profiles / checks (sensitive,
-    # portability, optin.*, alpha.*, bugprone-*, cert-*, etc.) should be
-    # added incrementally as the code is cleaned up. The previous,
-    # aspirational config is preserved alongside as
-    # `codechecker_config_aspirational.yml` (originally committed at SHA
-    # 39f6531) and serves as the ratchet-up roadmap. See README.md,
-    # section "Static code analysis".
     - --enable=profile:security
     - --enable=profile:portability
     - --enable=profile:sensitive
@@ -117,9 +109,8 @@ analyzer:
     - --ctu-all
     - --output=.codechecker/reports
 
-    # clang-tidy: start with just clang-analyzer-* and clang-diagnostic-*.
-    # Specific diagnostics are suppressed via `--disable=...` above
-    # (which also takes effect when profile:security re-enables them).
+    # clang-tidy: specific diagnostics are suppressed via `--disable=...`
+    # above (which also takes effect when profile:security re-enables them).
     # The two `-clang-analyzer-...` negations below mirror the CodeChecker
     # --disable= entries — they are needed because CodeChecker's --disable
     # does not propagate to clang-tidy's clang-analyzer-* integration, so
