@@ -11,6 +11,7 @@ analyzer:
     # section "Static code analysis".
     - --enable=profile:security
     - --enable=profile:portability
+    - --enable=profile:sensitive
     - --enable=optin.taint
     - --enable=optin.performance.Padding
 
@@ -39,6 +40,9 @@ analyzer:
     # CodeChecker's --disable does not propagate to clang-tidy's
     # clang-analyzer-* integration.
     - --disable=security.insecureAPI.DeprecatedOrUnsafeBufferHandling
+
+    # Various security-related checks.
+    - --enable=alpha.security
 
     # Experimental (alpha.*) checker; known to produce false positives on
     # intentional buffer-reuse patterns in firmware C. Both the V1 and V2
@@ -87,6 +91,10 @@ analyzer:
     # disable only if the findings prove non-actionable.
     - --enable=alpha.core.Conversion
 
+    # Check for division by variable that is later compared against 0.
+    # Either the comparison is useless or there is division by zero.
+    - --enable=alpha.core.TestAfterDivZero
+
     # clangsa
     # optin.performance.Padding Threshold
     # The Clang default threshold for padding warnings is 24 bytes, which is 
@@ -119,6 +127,6 @@ analyzer:
     # NOTE: must be a single line — the YAML block-scalar form leaves
     # leading/trailing whitespace inside the quoted Checks string and
     # breaks the *last* token's negation match.
-    - --analyzer-config=clang-tidy:Checks=clang-analyzer-*,clang-diagnostic-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,bugprone-*,-bugprone-reserved-identifier,-bugprone-easily-swappable-parameters,cert-*,-cert-dcl37-c,-cert-dcl51-cpp,readability-*,-readability-identifier-length,-readability-magic-numbers,-readability-function-cognitive-complexity,performance-*,-performance-no-int-to-ptr,cppcoreguidelines-*,-cppcoreguidelines-avoid-magic-numbers,-cppcoreguidelines-macro-to-enum,-cppcoreguidelines-avoid-non-const-global-variables
+    - --analyzer-config=clang-tidy:Checks=clang-analyzer-*,clang-diagnostic-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,bugprone-*,-bugprone-reserved-identifier,-bugprone-easily-swappable-parameters,cert-*,-cert-dcl37-c,-cert-dcl51-cpp,readability-*,-readability-identifier-length,-readability-magic-numbers,-readability-function-cognitive-complexity,performance-*,-performance-no-int-to-ptr,cppcoreguidelines-*,-cppcoreguidelines-avoid-magic-numbers,-cppcoreguidelines-macro-to-enum,-cppcoreguidelines-avoid-non-const-global-variables,portability-*
 
     - --clean
