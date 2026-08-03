@@ -147,30 +147,37 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     switch (msg->hdr)
     {
     case TS_L2_GET_INFO_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_get_info_req);
         break;
 
     case TS_L2_HANDSHAKE_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_handshake_req);
         break;
 
     case TS_L2_ENCRYPTED_CMD_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_encrypted_cmd_req);
         break;
 
     case TS_L2_ENCRYPTED_SESSION_ABT_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_encrypted_session_abt_req);
         break;
 
     case TS_L2_RESEND_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_resend_req);
         return (TS_TRUE);
 
     case TS_L2_SLEEP_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_sleep_req);
         break;
 
     case TS_L2_STARTUP_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_startup_req);
         break;
 
@@ -179,6 +186,7 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     case TS_L2_GET_LOG_REQ:
         if (_state.debug_out_enabled == TS_TRUE)
         {
+            // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
             CMD_EXECUTE(ts_l2_get_log_req);
         }
         else
