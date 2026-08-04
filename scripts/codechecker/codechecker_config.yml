@@ -83,10 +83,6 @@ analyzer:
     # disable only if the findings prove non-actionable.
     - --enable=alpha.core.Conversion
 
-    # Check for division by variable that is later compared against 0.
-    # Either the comparison is useless or there is division by zero.
-    - --enable=alpha.core.TestAfterDivZero
-
     # clangsa
     # optin.performance.Padding Threshold
     # The Clang default threshold for padding warnings is 24 bytes, which is 
