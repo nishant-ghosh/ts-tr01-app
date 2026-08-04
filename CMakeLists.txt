@@ -122,8 +122,10 @@ add_subdirectory (${DIR_MAIN} ${TARGET_DIR})
 target_link_libraries (${TARGET} PRIVATE ${SDK_TARGET} ${TESTS_TARGET})
 target_link_libraries (${TARGET} PRIVATE -Wl,--gc-sections,-Bstatic,-L${DIR_CSP},-T${DIR_CSP}/${LINKER_SCRIPT},--print-memory-usage,-Map=${TARGET_NAME}.map)
 
-# Option "-flto" == Link-time optimization reduce some more code, but must be set only for final TARGET
+# Option "-flto" == Link-time optimization reduce code size further
+# needs to be set for both compile and link stages
 target_compile_options(${TARGET} PRIVATE -flto)
+target_link_options(${TARGET} PRIVATE -flto)
 
 ###################################################################################################
 # Custom targets
