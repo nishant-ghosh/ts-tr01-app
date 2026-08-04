@@ -260,7 +260,7 @@ static ts_bool _overwrite_cnt(u32 addr, mcounter_t *c)
 
 ts_bool mcounter_main_init(void)
 {
-    mcounter_t c = {0};
+    mcounter_t c;
 
     for (mcounter_id_t id = MCOUNTER_ID_MIN; id <= MCOUNTER_ID_MAX; id++)
     {
@@ -347,7 +347,7 @@ mcounter_result_e mcounter_update(mcounter_id_t id)
         return MCOUNTER_COUNTER_INVALID;
     }
 
-    mcounter_t c = {0};
+    mcounter_t c;
     u32 addr = MCOUNTER_ADDRESS(id);
     if (_flash_read_counter(&c, addr) != TS_TRUE)
     {
@@ -408,7 +408,7 @@ mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id)
         return MCOUNTER_COUNTER_INVALID;
     }
 
-    mcounter_t c = {0};
+    mcounter_t c;
     u32 addr = MCOUNTER_ADDRESS(id);
     if (_flash_read_counter(&c, addr) != TS_TRUE)
     {
