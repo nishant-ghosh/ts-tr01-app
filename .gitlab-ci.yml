@@ -87,7 +87,7 @@ static_analysis:
         - shell
     script:
         - source ./setup_env
-        - ./scripts/codechecker/codechecker_build.sh --gen-reports
+        - ./scripts/codechecker/codechecker_run.sh --gen-reports
     artifacts:
         when: always
         paths:

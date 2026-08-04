@@ -132,7 +132,7 @@ There are 2 options to run the static code analysis:
 
 1. In command line:
     ```sh
-    ./scripts/codechecker/codechecker_build.sh
+    ./scripts/codechecker/codechecker_run.sh
     ```
     To generate JSON (Code Climate format, handy in MRs) and HTML reports, add the `--gen-reports` flag. To see HTML reports, open `./.codechecker/reports_html/index.html` in your favorite web browser.
 
