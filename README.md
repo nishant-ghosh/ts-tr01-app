@@ -94,7 +94,6 @@ The build system generates two output files:
 To build the firmware in TS private environment, simply run either of `build_tr01-c.sh`
 or `build_devel.sh` build scripts in Tropic build environment.
 
-
 ## Compiler directives
 
 By default compiler directives are set for normal build and handled automatically.
@@ -105,6 +104,21 @@ Supported cmake directives overview:
 * `-DMEMORY=<type>` - select memory to place FW and data
 * `-DSIMULATION_BUILD=<1/0>` - add some simulation support features like FTC messages (only in development version)
 
+## Build documentation
+
+We use Doxygen (1.10.0) and LaTeX (pdfTeX 3.141592653-2.6-1.40.24 (TeX Live 2022))
+
+### Build HTML documentation
+```
+$ mkdir build/
+$ cd build/
+$ cmake -DBUILD_DOCS=1 ..
+$ make doc_doxygen
+```
+Generated documentation will be available in directory `build/docs/doxygen/html`.
+
+Start reading here: `build/docs/doxygen/html/index.html`.
+
 
 # Static code analysis
 
@@ -112,21 +126,17 @@ The CodeChecker tool is used to perform static code analysis and generate report
 
 You need to install CodeChecker and dependencies. Check out the [official repository](https://github.com/Ericsson/codechecker) for guidance.
 
-## Generating reports
+## Run
 
-There are 2 options to get reports:
+There are 2 options to run the static code analysis:
 
-1. Generate HTML report using CLI.
-    - Run following commands from the repository root:
-
+1. In command line:
     ```sh
-    ./scripts/codechecker/codechecker_build.sh # Build App and run CodeChecker
-    CodeChecker parse -e html ./.codechecker/reports -o ./.codechecker/reports_html # Generate HTML report
+    ./scripts/codechecker/codechecker_build.sh
     ```
+    To generate JSON (Code Climate format, handy in MRs) and HTML reports, add the `--gen-reports` flag. To see HTML reports, open `./.codechecker/reports_html/index.html` in your favorite web browser.
 
-    - Open `./.codechecker/reports_html/index.html` in your favorite web browser.
-
-2. Use VS Code CodeChecker add-on (TODO: fix the configuration below or remove this item).
+1. Use VS Code CodeChecker add-on (TODO: fix the configuration below or remove this item).
     - Install the add-on from [marketplace](https://marketplace.visualstudio.com/items?itemName=codechecker.vscode-codechecker).
     - Add these lines to your VS Code's workspace settings (`.vscode/settings.json`):
 
@@ -144,18 +154,3 @@ There are 2 options to get reports:
 ## Remarks
 The current CodeChecker configuration is in YAML format, as it is more human-readable than JSON and also supports comments.
 The configuration file enables some strict checkers, which may produce a lot of warnings. It is recommended to run the analysis using the full configuration at least once. After that, you can manually disable any checkers you find unnecessary.
-
-## Build documentation
-
-We use Doxygen (1.10.0) and LaTeX (pdfTeX 3.141592653-2.6-1.40.24 (TeX Live 2022))
-
-### Build HTML documentation
-```
-$ mkdir build/
-$ cd build/
-$ cmake -DBUILD_DOCS=1 ..
-$ make doc_doxygen
-```
-Generated documentation will be available in directory `build/docs/doxygen/html`.
-
-Start reading here: `build/docs/doxygen/html/index.html`.
