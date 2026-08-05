@@ -94,7 +94,6 @@ The build system generates two output files:
 To build the firmware in TS private environment, simply run either of `build_tr01-c.sh`
 or `build_devel.sh` build scripts in Tropic build environment.
 
-
 ## Compiler directives
 
 By default compiler directives are set for normal build and handled automatically.
@@ -104,46 +103,6 @@ Supported cmake directives overview:
 * `-DCSP_VERSION=<name>` - select version of the CPS `development` or `tr01-c`
 * `-DMEMORY=<type>` - select memory to place FW and data
 * `-DSIMULATION_BUILD=<1/0>` - add some simulation support features like FTC messages (only in development version)
-
-
-# Static code analysis
-
-The CodeChecker tool is used to perform static code analysis and generate reports.
-
-You need to install CodeChecker and dependencies. Check out the [official repository](https://github.com/Ericsson/codechecker) for guidance.
-
-## Generating reports
-
-There are 2 options to get reports:
-
-1. Generate HTML report using CLI.
-    - Run following commands:
-
-    ```sh
-    CodeChecker check -b "./build_devel.sh" --config ./scripts/codechecker/codechecker_config.yml
-    CodeChecker parse -e html ./.codechecker/reports -o ./.codechecker/reports_html
-    ```
-
-    - Open `./.codechecker/reports_html/index.html` in your favorite web browser.
-
-2. Use VS Code CodeChecker add-on.
-    - Install the add-on from [marketplace](https://marketplace.visualstudio.com/items?itemName=codechecker.vscode-codechecker).
-    - Add these lines to your VS Code's workspace settings (`.vscode/settings.json`):
-
-    ```json
-    "codechecker.executor.executablePath": <path to CodeChecker>,
-    "codechecker.analyze.arguments": "--config ./scripts/codechecker/codechecker_config.yml",
-    "codechecker.log.buildCommand": "./build_devel.sh",
-    "codechecker.backend.compilationDatabasePath": "${workspaceFolder}/.codechecker/compile_commands.json"
-    ```
-
-    - Note: `<path to CodeChecker>` can be replaced with "CodeChecker" if the CodeChecker is available in your `$PATH`. Otherwise, you need to specify full path to the CodeChecker executable.
-    - Refer to the add-on's documentation on how to run analysis. Usually, you need to click the "Run CodeChecker log" and "Analyze entire project" buttons.
-    - After running analysis, errors will be available either in CodeChecker panel or in VS Code's problems tab in the bottom.
-
-## Remarks
-The current CodeChecker configuration is in YAML format, as it is more human-readable than JSON and also supports comments.
-The configuration file enables some strict checkers, which may produce a lot of warnings. It is recommended to run the analysis using the full configuration at least once. After that, you can manually disable any checkers you find unnecessary.
 
 ## Build documentation
 
@@ -159,3 +118,26 @@ $ make doc_doxygen
 Generated documentation will be available in directory `build/docs/doxygen/html`.
 
 Start reading here: `build/docs/doxygen/html/index.html`.
+
+
+# Static code analysis
+
+The CodeChecker tool is used to perform static code analysis and generate reports.
+
+You need to install CodeChecker and dependencies. Check out the [official repository](https://github.com/Ericsson/codechecker) for guidance.
+
+## Run
+
+There are 2 options to run the static code analysis:
+
+1. In command line:
+    ```sh
+    ./scripts/codechecker/codechecker_run.sh
+    ```
+    To generate JSON (Code Climate format, handy in MRs) and HTML reports, add the `--gen-reports` flag. To see HTML reports, open `./.codechecker/reports_html/index.html` in your favorite web browser.
+
+2. Use [VS Code CodeChecker add-on](https://marketplace.visualstudio.com/items?itemName=codechecker.vscode-codechecker).
+
+## Remarks
+The current CodeChecker configuration is in YAML format, as it is more human-readable than JSON and also supports comments.
+The configuration file enables some strict checkers, which may produce a lot of warnings. It is recommended to run the analysis using the full configuration at least once. After that, you can manually disable any checkers you find unnecessary.

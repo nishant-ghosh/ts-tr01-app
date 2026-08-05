@@ -108,10 +108,10 @@ ts_l2_result_t ts_l2_handshake_req(ts_l2_handshake_req_output_t *output, ts_l2_h
 
 ts_l2_result_t ts_l2_encrypted_cmd_req(ts_l2_encrypted_cmd_req_output_t *output, ts_l2_encrypted_cmd_req_input_t *input, ts_l2_len_t input_len)
 {
-    ts_l2_result_t ts_result;
     _UNUSED(output);
-    
-    if ((ts_result = cmd_l3_rx((u8 *)input, input_len)) != TS_RESULT_OK)
+
+    ts_l2_result_t ts_result = cmd_l3_rx((u8 *)input, input_len);
+    if (ts_result != TS_RESULT_OK)
     {   // any error closes secure session
         session_close();
         return ts_result;

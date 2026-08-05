@@ -73,24 +73,20 @@ void session_init(void)
 
 void session_update_privileges(u8 session_id)
 {
-    int descriptor_index;
-
     OS_ASSERT(session_id < _SESSIONS_MAX);
 
     cpb_wakeup();
     
-    for (descriptor_index = 0;  ; descriptor_index++)
+    for (int descriptor_index = 0;  ; descriptor_index++)
     {
         const session_setup_t *ss = &SESSION_SETUP[descriptor_index];
-        u32 value, dmask;
-
         if (ss->cmd == 0)
         {   // end of table
             break;
         }
-        value = cfg_read_word(ss->co_offset);
-        dmask = 0;
 
+        u32 value = cfg_read_word(ss->co_offset);
+        u32 dmask = 0;
         // mask out non existent bytes
         if (ss->valid_bytes < 4)
         {
@@ -112,9 +108,9 @@ void session_update_privileges(u8 session_id)
             // each byte LSB in u32 represent one bit in 4-bit dmask
             for (int i = 0; i < _SESSIONS_MAX; i++)
             {
-                if (value & (1u << (i << 3)))
+                if (value & (1U << (i << 3)))
                 {
-                    dmask |= (1u << i);
+                    dmask |= (1U << i);
                 }
             }
         }
@@ -171,9 +167,7 @@ ts_bool session_ready(void)
 
 ts_bool session_mode_cpb(u8 cmd)
 {
-    const session_setup_t *ss;
-
-    for (ss = SESSION_SETUP; ss->cmd != 0; ss++)
+    for (const session_setup_t *ss = SESSION_SETUP; ss->cmd != 0; ss++)
     { 
         if (ss->cmd == cmd)
         {   // we found command setup

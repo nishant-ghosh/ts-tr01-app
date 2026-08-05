@@ -101,74 +101,92 @@ static ts_bool cmd_l3_exec(void)
     switch (secchnl_get_cmd())
     {
     case TS_L3_PING: // reply the same data
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ping);
         break;
 
     case TS_L3_PAIRING_KEY_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_pairing_key_write);
         break;
 
     case TS_L3_PAIRING_KEY_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_pairing_key_read);
         break;
 
     case TS_L3_PAIRING_KEY_INVALIDATE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_pairing_key_invalidate);
         break;
 
     case TS_L3_R_CONFIG_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_config_write);
         break;
 
     case TS_L3_R_CONFIG_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_config_read);
         break;
 
     case TS_L3_R_CONFIG_ERASE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_config_erase);
         break;
 
     case TS_L3_I_CONFIG_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_i_config_write);
         break;
 
     case TS_L3_I_CONFIG_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_i_config_read);
         break;
 
     case TS_L3_R_MEM_DATA_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_mem_data_write);
         break;
 
     case TS_L3_R_MEM_DATA_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_mem_data_read);
         break;
 
     case TS_L3_R_MEM_DATA_ERASE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_mem_data_erase);
         break;
 
     case TS_L3_RANDOM_VALUE_GET:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_random_value_get);
         break;
 
     case TS_L3_ECC_KEY_GENERATE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_generate);
         break;
 
     case TS_L3_ECC_KEY_STORE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_store);
         break;
 
     case TS_L3_ECC_KEY_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_read);
         break;
 
     case TS_L3_ECC_KEY_ERASE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_erase);
         break;
 
     case TS_L3_ECDSA_SIGN:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecdsa_sign);
         break;
 
@@ -178,18 +196,22 @@ static ts_bool cmd_l3_exec(void)
         break;
 
     case TS_L3_MCOUNTER_INIT:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mcounter_init);
         break;
 
     case TS_L3_MCOUNTER_UPDATE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mcounter_update);
         break;
 
     case TS_L3_MCOUNTER_GET:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mcounter_get);
         break;
 
     case TS_L3_MAC_AND_DESTROY:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mac_and_destroy);
         break;
 
@@ -301,8 +323,6 @@ ts_bool cmd_l3_rx_done(void)
 static ts_bool _send_response(void)
 {
     msg_t response;
-    u8 *p;
-    size_t l;
     u8 chunk_size = TS_L3_CHUNK_SIZE;
     ts_bool result = TS_FALSE; // TS_TRUE == all done
 
@@ -310,7 +330,7 @@ static ts_bool _send_response(void)
 
     response.hdr = TS_L2_RESP_RES_CONT;
 
-    p = response.data;
+    u8 *p = response.data;
 
     if (_tx_len_req == 0)
     {   // first part of response
@@ -328,7 +348,7 @@ static ts_bool _send_response(void)
         chunk_size -= _L3_SIZE_LEN;
     }
 
-    l = _tx_len_req - _tx_len; // how much data missing to read
+    size_t l = _tx_len_req - _tx_len; // how much data missing to read
 
     // limit to max chunk size
     if (l > chunk_size)

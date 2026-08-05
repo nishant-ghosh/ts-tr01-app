@@ -1,15 +1,11 @@
 analyzer:
     - --skip=scripts/codechecker/codechecker.skip
 
-    # NOTE: This is an intentionally minimal starting set that is expected
-    # to pass on the current codebase. New profiles / checks (sensitive,
-    # portability, optin.*, alpha.*, bugprone-*, cert-*, etc.) should be
-    # added incrementally as the code is cleaned up. The previous,
-    # aspirational config is preserved alongside as
-    # `codechecker_config_aspirational.yml` (originally committed at SHA
-    # 39f6531) and serves as the ratchet-up roadmap. See README.md,
-    # section "Static code analysis".
     - --enable=profile:security
+    - --enable=profile:portability
+    - --enable=profile:sensitive
+    - --enable=optin.taint
+    - --enable=optin.performance.Padding
 
     # The reserved-identifier diagnostics flag the common `_PRIVATE_MACRO`
     # idiom used throughout this codebase. They must be disabled at the
@@ -25,6 +21,9 @@ analyzer:
     # enabled and still catches missing values without a default.
     - --disable=clang-diagnostic-switch-enum
 
+    # Not enabled by 'clang-diagnostic-*' below for some reason.
+    - --enable=clang-diagnostic-cast-align
+
     # Recommends C11 Annex K functions (memcpy_s, memset_s) which are not
     # provided by the freestanding RISC-V toolchain we build against, so
     # the suggested fix is not available. Not actionable.
@@ -33,6 +32,9 @@ analyzer:
     # CodeChecker's --disable does not propagate to clang-tidy's
     # clang-analyzer-* integration.
     - --disable=security.insecureAPI.DeprecatedOrUnsafeBufferHandling
+
+    # Various security-related checks.
+    - --enable=alpha.security
 
     # Experimental (alpha.*) checker; known to produce false positives on
     # intentional buffer-reuse patterns in firmware C. Both the V1 and V2
@@ -48,27 +50,63 @@ analyzer:
     # promoted out of alpha.
     - --disable=alpha.core.PointerArithm
 
-    # Flags casts to enum where the integer value is not a named enum
-    # member. Fires on the common bitmask-flag-enum pattern used across
-    # the SDK and dependent firmware. The clangsa path is disabled here;
-    # the clang-tidy report path is disabled via the Checks string below.
-    - --disable=optin.core.EnumCastOutOfRange
+    # ------------------------------------------------------------------
+    # Additional alpha (experimental) clangsa checkers, enabled for extra
+    # security coverage. They are stable
+    # in behaviour but off by default in profile:security. They run under
+    # clangsa only — clang-tidy's clang-analyzer-* integration keeps alpha
+    # checkers disabled — so there is no double-reporting and no mirrored
+    # entry in the clang-tidy Checks string is needed (unlike the disables
+    # above). Low false-positive rate on this codebase; revisit per-checker
+    # if a future code change makes any of them noisy.
+    # ------------------------------------------------------------------
+    # Subtracting two pointers into different objects (UB) — relevant to
+    # driver code that walks register / buffer layouts.
+    - --enable=alpha.core.PointerSub
+    # Reinterpreting a raw byte buffer as a struct with stricter alignment
+    # — relevant to message / packet parsing in the drivers.
+    - --enable=alpha.core.CastToStruct
+    # Identical expressions on both sides of a binary/logical operator —
+    # catches copy-paste logic bugs (e.g. `if (a == a)`).
+    - --enable=alpha.core.IdenticalExpr
+    # Divisor used in a division before it is checked against zero.
+    - --enable=alpha.core.TestAfterDivZero
+    # mem/str copy where source and destination overlap (UB). Directly
+    # relevant to key / secret handling that moves buffers around.
+    - --enable=alpha.unix.cstring.BufferOverlap
+    # String operation whose result is not guaranteed NUL-terminated.
+    - --enable=alpha.unix.cstring.NotNullTerminated
 
-    # Experimental (alpha.*) checker, LOW severity. Flags casts of a
-    # raw byte/word buffer to a struct pointer — the canonical wire-
-    # protocol pattern used by the L3 CMD_L3_EXECUTE macro in cmd_l3.c
-    # (and similar message-framing casts in main.c) where command
-    # input/output structs are overlaid on a `u32[]` buffer or `u8 *`.
-    # Same disable applied in the sibling ts-tr01-boot repo. Revisit
-    # per-finding if this checker leaves alpha.
-    - --disable=alpha.core.CastToStruct
+    # Higher yield but expect a first-pass triage: implicit conversions
+    # that lose precision or change sign. Meaningful on a 32-bit target
+    # with length fields and register widths. Keep enabled and triage;
+    # disable only if the findings prove non-actionable.
+    - --enable=alpha.core.Conversion
+
+    # clangsa
+    # optin.performance.Padding Threshold
+    # The Clang default threshold for padding warnings is 24 bytes, which is 
+    # far too lenient for memory-constrained embedded systems. We lower this 
+    # to 4 bytes (exactly one 32-bit machine word on our RISC-V target). 
+    # This strikes a balance: it aggressively prevents structs from wasting a 
+    # full word of RAM, while still tolerating 1 to 3 bytes of padding so 
+    # developers can keep logically related variables grouped together without 
+    # being forced to strictly mathematically pack every single struct.
+    - --checker-config=clangsa:optin.performance.Padding:AllowedPad=4
+
+    # cppcheck
+    - --enable=cppcheck-unusedFunction
+    - --enable=cppcheck-redundantCondition
+    - --enable=cppcheck-variableScope
+    - --enable=cppcheck-bufferAccessOutOfBounds
+    - --enable=cppcheck-nullPointer
+    - --enable=cppcheck-invalidPointerCast
 
     - --ctu-all
     - --output=.codechecker/reports
 
-    # clang-tidy: start with just clang-analyzer-* and clang-diagnostic-*.
-    # Specific diagnostics are suppressed via `--disable=...` above
-    # (which also takes effect when profile:security re-enables them).
+    # clang-tidy: specific diagnostics are suppressed via `--disable=...`
+    # above (which also takes effect when profile:security re-enables them).
     # The two `-clang-analyzer-...` negations below mirror the CodeChecker
     # --disable= entries — they are needed because CodeChecker's --disable
     # does not propagate to clang-tidy's clang-analyzer-* integration, so
@@ -76,6 +114,6 @@ analyzer:
     # NOTE: must be a single line — the YAML block-scalar form leaves
     # leading/trailing whitespace inside the quoted Checks string and
     # breaks the *last* token's negation match.
-    - --analyzer-config=clang-tidy:Checks=clang-analyzer-*,clang-diagnostic-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,-clang-analyzer-optin.core.EnumCastOutOfRange
+    - --analyzer-config=clang-tidy:Checks=clang-analyzer-*,clang-diagnostic-*,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,bugprone-*,-bugprone-reserved-identifier,-bugprone-easily-swappable-parameters,cert-*,-cert-dcl37-c,-cert-dcl51-cpp,readability-*,-readability-identifier-length,-readability-magic-numbers,-readability-function-cognitive-complexity,performance-*,-performance-no-int-to-ptr,cppcoreguidelines-*,-cppcoreguidelines-avoid-magic-numbers,-cppcoreguidelines-macro-to-enum,-cppcoreguidelines-avoid-non-const-global-variables,portability-*
 
     - --clean

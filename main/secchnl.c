@@ -82,7 +82,6 @@ u8 secchnl_get_cmd(void)
 ts_bool secchnl_detect_access(void)
 {
     u8 buf[SCB_AES_CHUNK_SIZE];
-    size_t ciphertext_len;
 
     _ctx.error_code = TS_L2_RESP_GEN_ERR;
 
@@ -90,7 +89,7 @@ ts_bool secchnl_detect_access(void)
     {
         return TS_FALSE; // not enough data for decrypt
     }
-    ciphertext_len = _ctx.data_len - SCB_TAG_SIZE;
+    size_t ciphertext_len = _ctx.data_len - SCB_TAG_SIZE;
     if (ciphertext_len > SCB_AES_CHUNK_SIZE)
     {
         ciphertext_len = SCB_AES_CHUNK_SIZE;
@@ -106,14 +105,12 @@ ts_bool secchnl_detect_access(void)
 
 ts_bool secchnl_decrypt(void)
 {   
-    size_t ciphertext_len;
-    
     if (_ctx.data_len < SECCHNL_PADDING_SIZE + SCB_TAG_SIZE)
     {
         return TS_FALSE;
     }
 
-    ciphertext_len = _ctx.data_len - SCB_TAG_SIZE;
+    size_t ciphertext_len = _ctx.data_len - SCB_TAG_SIZE;
 
     // 1) decrypt
     // NOTE: here we restart first chunk decryption again, see secchnl_detect_access()

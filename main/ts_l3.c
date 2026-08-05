@@ -218,7 +218,6 @@ ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i
 ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, ts_l3_r_mem_data_write_input_t *input, ts_l3_len_t input_len)
 {
     _UNUSED(output);
-    ts_bool result;
     u8 nonce[FLASH_NONCE_SIZE];
 
     if ((input_len > sizeof(*input)) || (input_len < (_R_MEM_DATA_OFFSET+1)))
@@ -240,7 +239,7 @@ ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, t
     _rng_read(nonce, sizeof(nonce));
 
     puf_wakeup();
-    result = flash_write_sector_enc(_R_MEM_FLASH_ADDRESS(input->udata_slot), input->data, input_len-_R_MEM_DATA_OFFSET, nonce);
+    ts_bool result = flash_write_sector_enc(_R_MEM_FLASH_ADDRESS(input->udata_slot), input->data, input_len-_R_MEM_DATA_OFFSET, nonce);
     puf_suspend();
 
     // NOTE: we dont handle TS_L3_RESULT_SLOT_EXPIRED, there is no way how to do that
@@ -307,13 +306,11 @@ ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, t
 
 static ts_bool _spect_ecc_task(u8 op, int size)
 {
-    ts_bool result;
-
     // for ECC operations we need to enable PUF and SPECT
     spect_wakeup();
     puf_wakeup();
 
-    result = spect_cpb_op_task(op, size);
+    ts_bool result = spect_cpb_op_task(op, size);
 
     puf_suspend();
     // NOTE: dont suspend SPECT here, we need to read result later 
@@ -504,8 +501,6 @@ ts_l3_result_t ts_l3_mac_and_destroy(ts_l3_mac_and_destroy_output_t *output, ts_
     _UNUSED(input); // input is here unused, because data already prepared in CPB buffer
     _UNUSED(output);
 
-    ts_bool result;
-
     if (input_len != sizeof(*input))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
@@ -514,7 +509,7 @@ ts_l3_result_t ts_l3_mac_and_destroy(ts_l3_mac_and_destroy_output_t *output, ts_
     macandd_wakeup();
 
     puf_wakeup();
-    result = macandd_exec();
+    ts_bool result = macandd_exec();
     macandd_suspend();
     puf_suspend();
 

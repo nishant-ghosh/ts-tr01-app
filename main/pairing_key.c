@@ -52,7 +52,7 @@ void pairing_key_read(u8 *dest, pairing_key_slot_t slot)
 
     OS_SANITY_NULL(dest);
 
-    u32 tmp;
+    u32 tmp = 0;
     for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
     {
         tmp =  otp_read_word(addr + i);
@@ -70,7 +70,7 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
     // check address is withing bounds
     OS_ASSERT(addr + LAYOUT_OTP_KEY_SIZE - sizeof(u32) < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
 
-    u32 tmp;
+    u32 tmp = 0;
     for (int i=0; i<LAYOUT_OTP_KEY_SIZE; i+=sizeof(u32))
     {
         memcpy((u8 *)&tmp, key + i, sizeof(u32));

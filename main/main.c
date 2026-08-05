@@ -94,10 +94,9 @@ static void _sec_cntr_configure_workaround(void )
 #define _INT_MASK  (SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE_N \
                   | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE_N)
 
-    u32 int_en;
     // backup SEC_CNTR_INT_ENA_* 
     // NOTE: we dont mind the SEC_CNTR_INT_ENA_*_2_ADDR registers, the VM is in low part
-    int_en  = _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_A_1_ADDR);
+    u32 int_en = _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_A_1_ADDR);
     int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_B_1_ADDR);
     int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_C_1_ADDR);
 
@@ -112,7 +111,9 @@ static void _sec_cntr_configure_workaround(void )
 
     // clear alarm if present
     if (sec_cntr_get_alarms() & _INT_MASK)
+    {
         sec_cntr_clr_alarms(_INT_MASK);
+    }
     
     // re-enable VM/SM channel (according to previous state)
     _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_A_1_ADDR, int_en);
@@ -125,8 +126,10 @@ static ts_bool _ui_rx_callback(msg_t *msg)
 
 #define CMD_EXECUTE(name) \
     do {                  \
-        if ((ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len)) < TS_RESULT_OK) \
-            goto err;     \
+        ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len); \
+        if (ts_result < TS_RESULT_OK) { \
+            goto err;                   \
+        }                               \
     } while (0);
 
     msg_t response;
@@ -144,30 +147,37 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     switch (msg->hdr)
     {
     case TS_L2_GET_INFO_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_get_info_req);
         break;
 
     case TS_L2_HANDSHAKE_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_handshake_req);
         break;
 
     case TS_L2_ENCRYPTED_CMD_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_encrypted_cmd_req);
         break;
 
     case TS_L2_ENCRYPTED_SESSION_ABT_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_encrypted_session_abt_req);
         break;
 
     case TS_L2_RESEND_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_resend_req);
         return (TS_TRUE);
 
     case TS_L2_SLEEP_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_sleep_req);
         break;
 
     case TS_L2_STARTUP_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_startup_req);
         break;
 
@@ -176,6 +186,7 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     case TS_L2_GET_LOG_REQ:
         if (_state.debug_out_enabled == TS_TRUE)
         {
+            // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
             CMD_EXECUTE(ts_l2_get_log_req);
         }
         else
@@ -220,7 +231,7 @@ static ts_bool _get_cfg_debug_bit(u32 cfg_item)
  */
 static void _prng_seed(void)
 {
-    u32 rnd;
+    u32 rnd = 0;
     ptrng_wakeup(PTRNG1);
     ptrng_read(PTRNG1, (u8 *)&rnd, sizeof(rnd));
     ptrng_suspend(PTRNG1);
@@ -363,7 +374,7 @@ void main_deep_sleep(void)
 
 void os_alarm(void)
 {   // reimplemented __WEAK dummy function from os.c
-    void *return_address;
+    void *return_address = NULL;
     // Move the value of register "ra" (return address) to return_address
     ARCH_READ_RETURN_ADDRESS(return_address);
     LOG_ERROR_NUM(_MAIN_ERR_ALARM + (u32)return_address);
