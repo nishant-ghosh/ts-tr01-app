@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Harden the `main_state_t.alarm_detected` flag to use `ts_rd_bool`
 
 ### Fixed
+- The Secure Clock frequency monitor could raise a false alarm while the system oscillator is stopped for sleep and while it ramps back up. Its alarm channel is now masked before going to sleep, and the monitor is cleared before the channel is enabled again. Applied to both `main_soft_sleep()` and `main_sleep()`. Needs a new `sec_cntr_get_active_sensors()` from the SDK.
 - Make the member `alarm_detected` of `main_state_t` `volatile`, as it is set in ISRs.
 - `os_alarm()`: use `ARCH_READ_RETURN_ADDRESS` macro instead of plain `asm` to read the `ra` register.
 

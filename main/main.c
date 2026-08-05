@@ -311,6 +311,41 @@ static void _sleep_now(void)
     soc_ctrl_sleep_enter();
 }
 
+/**
+ * @brief Mask the alarm channel of the Secure Clock frequency monitor before sleep.
+ *
+ * The frequency monitor may raise a false alarm while the
+ * oscillator is stopped and while it ramps back up after stand-by is released.
+ * Does nothing if the channel is not enabled.
+ *
+ * @param[in] sensors_enabled State of sensors, from sec_cntr_get_active_sensors().
+ */
+static void _freq_mon_alarm_disable(u64 sensors_enabled)
+{
+    // only deactivate freq monitor if it was enabled in the first place
+    if (sensors_enabled & SEC_CNTR_ALM_CHNL_SECURE_CLOCK_SOURCE)
+    {
+        sec_cntr_set_active_sensors(sensors_enabled & ~SEC_CNTR_ALM_CHNL_SECURE_CLOCK_SOURCE);
+    }
+}
+
+/**
+ * @brief Clear the frequency monitor and re-enable its alarm channel after sleep.
+ *
+ * @param[in] sensors_enabled State of sensors as they were BEFORE the matching
+ *                            _freq_mon_alarm_disable() to see if it shall be enabled.
+ */
+static void _freq_mon_alarm_restore(u64 sensors_enabled)
+{
+    // only enable the monitor if it was enabled before
+    if (sensors_enabled & SEC_CNTR_ALM_CHNL_SECURE_CLOCK_SOURCE)
+    {   // NOTE: the frequency monitor is the only channel being enabled here, so
+        //       sec_cntr_set_active_sensors() resets the monitor and clears its alarm
+        //       channel before unmasking it again - as recommended by the IP vendor.
+        sec_cntr_set_active_sensors(sensors_enabled);
+    }
+}
+
 void main_sleep(void)
 {
     LOG_DEBUG("enter sleep");
@@ -323,6 +358,11 @@ void main_sleep(void)
     otp_suspend();
     flash_suspend();
     pwr_suspend();
+
+    // mask the frequency monitor alarm channel over the whole
+    // oscillator stand-by window if it is enabled
+    u64 sensors_enabled = sec_cntr_get_active_sensors();
+    _freq_mon_alarm_disable(sensors_enabled);
 
     // enter sleep mode until SS interrupt
     _sleep_now();
@@ -338,16 +378,26 @@ void main_sleep(void)
     // reenable ISRs disabled in soc_ctrl_sleep_prepare()
     soc_ctrl_sleep_leave();
     // here it continues after SS ISR finished
+
+    // restore the freq mon to the previous state
+    _freq_mon_alarm_restore(sensors_enabled);
 }
 
+// sleep between L2 command processing
+// see the main_sleep function for comments about sleep
 void main_soft_sleep(void)
 {
     otp_suspend();
+
+    u64 sensors_enabled = sec_cntr_get_active_sensors();
+    _freq_mon_alarm_disable(sensors_enabled);
 
     _sleep_now();
 
     otp_wakeup();
     soc_ctrl_sleep_leave();
+
+    _freq_mon_alarm_restore(sensors_enabled);
 }
 
 
