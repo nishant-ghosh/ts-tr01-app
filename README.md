@@ -140,4 +140,3 @@ There are 2 options to run the static code analysis:
 
 ## Remarks
 The current CodeChecker configuration is in YAML format, as it is more human-readable than JSON and also supports comments.
-The configuration file enables some strict checkers, which may produce a lot of warnings. It is recommended to run the analysis using the full configuration at least once. After that, you can manually disable any checkers you find unnecessary.
