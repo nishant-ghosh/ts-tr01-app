@@ -432,9 +432,8 @@ int main(void)
                     while (spi_idle() != TS_TRUE)
                     {
                     }
+                    // NOTE: sleep_deep() never returns, wake-up is by system reset
                     sleep_deep();
-                    // in case wake-up happen, switch off deep sleep request
-                    _state.deep_sleep_rq = TS_FALSE;
                 }
             #endif // DEEP_SLEEP_ENABLE
 

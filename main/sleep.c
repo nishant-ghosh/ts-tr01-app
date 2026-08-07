@@ -140,5 +140,7 @@ void sleep_deep(void)
     os_power_off();
     //
     LOG_ERROR("deep sleep failed");
-    // os_reset();
+
+    // power off did not take effect, the chip is in an undefined state
+    os_alarm();
 }

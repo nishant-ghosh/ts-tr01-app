@@ -23,24 +23,45 @@
 #include "mock_ui.h"
 #include "sleep.h"
 
+#include <setjmp.h>
+
 /* Alarm channel of the Secure Clock frequency monitor. */
 #define FM_CHNL  SEC_CNTR_ALM_CHNL_SECURE_CLOCK_SOURCE
 
 _Static_assert(FM_CHNL == BIT64(4), "frequency monitor alarm channel moved");
 
-/* Representative bootloader sensor sets: with the frequency monitor and without it. */
+/* Representative bootloader sensor sets: with the frequency monitor and without it.
+   Includes bits from the first register (bits 0-31) and second register (bits 32-34). */
 #define MASK_WITH_FM \
     (FM_CHNL | SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE | SEC_CNTR_ALM_CHNL_TEMP_SENS_HIGH \
      | SEC_CNTR_ALM_CHNL_LIFE_CYCLE)
 
 #define MASK_WITHOUT_FM  (MASK_WITH_FM & ~FM_CHNL)
 
+/* --- os_alarm stub: longjmp back to the test on alarm ---
+ *
+ * Needed because os_alarm() never returns in the firmware, so sleep_deep() - which ends in it -
+ * is compiled with no epilogue and letting the mock return would run off its end.
+ */
+
+static jmp_buf alarm_jmpbuf;
+static u32 alarm_called;
+
+static void alarm_stub_fn(int num_calls)
+{
+    (void)num_calls;
+    alarm_called++;
+    longjmp(alarm_jmpbuf, 1);
+}
+
 void setUp(void)
 {
+    alarm_called = 0;
 }
 
 void tearDown(void)
 {
+    os_alarm_Stub(NULL);
 }
 
 /* --- Helpers -------------------------------------------------------------- */
@@ -177,32 +198,52 @@ void test_normal_sleep_restores_the_freq_monitor_even_if_sleep_is_skipped(void)
 
 /* --- sleep_deep ----------------------------------------------------------- */
 
-void test_deep_sleep_masks_the_freq_monitor_and_never_restores_it(void)
-{   // wake-up from deep sleep is a system reset, so there is nothing to restore
-    session_close_Expect();
-    session_suspend_Expect();
-    otp_suspend_Expect();
-    flash_suspend_Expect();
-
-    sec_cntr_get_active_sensors_ExpectAndReturn(MASK_WITH_FM);
-    sec_cntr_set_active_sensors_Expect(MASK_WITHOUT_FM);
-
-    os_power_off_Expect();
-    // os_power_off() normally never returns; the mock does, and nothing may follow
-
-    sleep_deep();
-}
-
-void test_deep_sleep_never_enables_a_disabled_freq_monitor(void)
+static void expect_deep_suspend(void)
 {
     session_close_Expect();
     session_suspend_Expect();
     otp_suspend_Expect();
     flash_suspend_Expect();
+}
+
+/**
+ * @brief Call sleep_deep() and assert it ends in os_alarm().
+ *
+ * The mocked os_power_off() returns, which on the chip it never does, so
+ * sleep_deep() falls through to os_alarm(). That is the intended behaviour -
+ * the power off failed and the chip is in an undefined state.
+ *
+ * @note sleep_deep() is declared noreturn, so nothing may be put after the call
+ *       here: the compiler would drop it as unreachable.
+ */
+static void run_deep_sleep_expecting_alarm(void)
+{
+    os_power_off_Expect();  // normally the code stops here, but in unit tests os_alarm is also called
+    os_alarm_Stub(alarm_stub_fn);
+
+    TEST_ASSERT_EQUAL_UINT32(0, alarm_called);
+    if (setjmp(alarm_jmpbuf) == 0) // the alarm_stub_fn jumps here and increments _alarm_called
+    {
+        sleep_deep();
+    }
+    TEST_ASSERT_EQUAL_UINT32(1, alarm_called);
+}
+
+void test_deep_sleep_masks_the_freq_monitor_and_never_restores_it(void)
+{   // wake-up from deep sleep is a system reset, so there is nothing to restore
+    expect_deep_suspend();
+
+    sec_cntr_get_active_sensors_ExpectAndReturn(MASK_WITH_FM);
+    sec_cntr_set_active_sensors_Expect(MASK_WITHOUT_FM);
+
+    run_deep_sleep_expecting_alarm();
+}
+
+void test_deep_sleep_never_enables_a_disabled_freq_monitor(void)
+{
+    expect_deep_suspend();
 
     sec_cntr_get_active_sensors_ExpectAndReturn(MASK_WITHOUT_FM);
 
-    os_power_off_Expect();
-
-    sleep_deep();
+    run_deep_sleep_expecting_alarm();
 }

@@ -90,7 +90,7 @@
   :load_paths: []
   :enabled:
     - module_generator
-    - report_tests_pretty_stdout
+    - report_tests_gtestlike_stdout
 
 :flags:
   :test:

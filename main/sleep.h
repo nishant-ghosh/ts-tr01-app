@@ -30,11 +30,12 @@ void sleep_soft(void);
 /**
  * @brief Enter the deep sleep mode.
  *
- * Stops all clocks and minimizes the power consumption.
+ * Stops all clocks and minimizes the power consumption. Wake-up is possible only
+ * by a system reset.
  *
- * @note Wake-up is possible only by a system reset, there is no memory retention,
- *       so this normally never returns.
+ * Marked `noreturn` so the static analyzer can prove that paths beyond it are
+ * unreachable. Should the power off ever fail, os_alarm() (also `noreturn`) is called.
  */
-void sleep_deep(void);
+__attribute__((noreturn)) void sleep_deep(void);
 
 #endif // ! SLEEP_H
