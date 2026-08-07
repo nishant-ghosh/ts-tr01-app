@@ -1,6 +1,6 @@
-# GENERATED ON 09:00AM on August 09, 2025
+# GENERATED ON 12:39PM on July 17, 2026
 # BY Ts Mem Map Builder VERSION v0.47
-# HASH: AE8746C9E74E558D8BCB45B2A97DBE7AE729DC422E50EC9976CD16C12D344BA0
+# HASH: 6F5E688569AB10F2DC1A438664862CF9A57DAB758AE79C55C44FECF17FCF2F3A
 
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Type
@@ -84,7 +84,7 @@ class TROPIC01_APPLICATION_CO(MemTop):
 
         class CFG_GPO(MemRegister):
             address: ClassVar[int] = 0x14
-            GPO_FUNC = MemField(0x14, 0, 3, 0x111)
+            GPO_FUNC = MemField(0x14, 0, 3, 0x7)
 
         class CFG_SLEEP_MODE(MemRegister):
             address: ClassVar[int] = 0x18

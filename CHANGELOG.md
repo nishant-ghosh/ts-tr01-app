@@ -5,13 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.0] - 2026-07-21
+
+### Changed
+- bump SDK (`edb_init()` renamed to `edb_init_cfg()`, resend-request stream API).
+- PTRNG online test threshold update for reliability improvement.
+
+### Fixed
+- `Resend_Req` arriving during a multi-chunk L3 result could double-encrypt the result (second AES-GCM tag) or prematurely advance to the next chunk.
+- Docs(User API): fixed typo in reset value of CFG_GPO register.
+- Via SDK: writes to FLASH `CONFIG[PAGE]` were ignored after the ECO change; the FSS config now sets `FSS_EN`, waits for `STATUS[IDLE]`, then writes `CONFIG` (`PAGE` is read-only while not idle).
+- Via SDK: SPI ISR/main shared state made `volatile` so it survives LTO (ETR01FW-278).
+- Via SDK: flush the Serial Subsystem request queue right before `CHIP_STATUS.READY` is first set, and drop the SS reset from `spi_ll_init()` (READY is fully defined by POR reset).
+
+## [2.0.0] - 2025-11-18
 
 ### Changed
 - API: increase size of User Data slot to 475 Bytes
+- API: changed L3 error result codes (name changes and added `TS_L3_RESULT_HARDWARE_FAIL`)
+- added OTP write verification for I-config and pairing key write
+- added OTP programming pulse configuration (using `OTP_ADDR_TIMING`)
 
 ### Fixed
 - Response to `STARTUP_REQ` could be incomplete
+- session closed immediately after L2 `Sleep_Req` (avoid processing L3 command send instantly after `Sleep_Req`)
+- `Resend_Req` sometimes returned second previous L3 chunk
 
 ## [1.0.1] - 2025-09-25
 

@@ -12,10 +12,14 @@
 #include "otp.h"
 #include "layout_otp_app.h"
 
-#define _PAIRING_KEY_STATE_EMPTY   0xFF
-#define _PAIRING_KEY_STATE_VALID   0xAA
+enum {
+    _PAIRING_KEY_STATE_EMPTY  = 0xFF,
+    _PAIRING_KEY_STATE_VALID  = 0xAA
+};
 
-#define _PAIRING_KEY_OTP_VALUE_INVALID  0xF0F0F0F0 // == bitfield 0xAA == _PAIRING_KEY_STATE_VALID
+enum {
+    _PAIRING_KEY_OTP_VALUE_VALID = 0xF0F0F0F0 // == bitfield 0xAA == _PAIRING_KEY_STATE_VALID
+};
 
 #define _PAIRING_KEY_STATE_ADDR(slot) (LAYOUT_OTP_ADDR_S_H_PUB_STATE + ((slot) << 2))
 
@@ -31,11 +35,14 @@ u8 pairing_key_state(pairing_key_slot_t slot)
     u32 state = otp_read_bit_field(_PAIRING_KEY_STATE_ADDR(slot));
     
     if (state == _PAIRING_KEY_STATE_EMPTY)
-        return TS_L3_RESULT_PAIRING_KEY_EMPTY;
+    {
+        return TS_L3_RESULT_SLOT_EMPTY;
+    }
     if (state == _PAIRING_KEY_STATE_VALID)
+    {
         return TS_L3_RESULT_OK;
-
-    return TS_L3_RESULT_PAIRING_KEY_INVALID;
+    }
+    return TS_L3_RESULT_SLOT_INVALID;
 }
 
 void pairing_key_read(u8 *dest, pairing_key_slot_t slot)
@@ -51,7 +58,7 @@ void pairing_key_read(u8 *dest, pairing_key_slot_t slot)
     }
 }
 
-void pairing_key_write(pairing_key_slot_t slot, u8 *key)
+ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
 {
     u32 addr = _pairing_key_addr(slot);
 
@@ -63,14 +70,20 @@ void pairing_key_write(pairing_key_slot_t slot, u8 *key)
         memcpy((u8 *)&tmp, key + i, sizeof(u32));
 
         OS_ASSERT(addr + i < (LAYOUT_OTP_ADDR_S_H_PUB + LAYOUT_OTP_SIZE_S_H_PUB));
-        otp_write_word(addr + i,tmp);
+        if (otp_write_word_verify(addr + i,tmp) != TS_TRUE)
+        {
+            // This is OTP HW error, invalidate key, it is unusable
+            pairing_key_invalidate(slot);
+            return (TS_FALSE);
+        }
     }
 
     // mark as valid key
-    otp_write_word(_PAIRING_KEY_STATE_ADDR(slot), _PAIRING_KEY_OTP_VALUE_INVALID);
+    otp_write_word(_PAIRING_KEY_STATE_ADDR(slot), _PAIRING_KEY_OTP_VALUE_VALID);
+    return (pairing_key_state(slot) == TS_L3_RESULT_OK) ?  TS_TRUE : TS_FALSE;
 }
 
-void pairing_key_invalidate(pairing_key_slot_t slot)
+ts_bool pairing_key_invalidate(pairing_key_slot_t slot)
 {
     OS_ASSERT(slot < LAYOUT_OTP_S_H_PUB_SLOTS);
 
@@ -84,5 +97,8 @@ void pairing_key_invalidate(pairing_key_slot_t slot)
     {
         otp_write_word(addr + i, 0);
     }
+
+    // verify invalidation was successful  
+    return (pairing_key_state(slot) == TS_L3_RESULT_SLOT_INVALID) ?  TS_TRUE : TS_FALSE;
 }
 

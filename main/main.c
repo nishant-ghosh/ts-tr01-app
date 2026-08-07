@@ -39,16 +39,19 @@
 
 LOG_DEF("MAIN");
 
-#define _MAIN_ERR_ALARM     0x80000000
-#define _MAIN_ERR_SHM       1
-#define _MAIN_ERR_TAMPERING 2
+enum {
+    _MAIN_ERR_SHM       = 1,
+    _MAIN_ERR_TAMPERING = 2,
+    _MAIN_ERR_OTP_FAIL  = 3,
+    _MAIN_ERR_ALARM     = 0x80000000
+};
 
 #define DEEP_SLEEP_ENABLE 0 // disabled until WUD is fixed
 
 #if CSP_VERSION == CSP_VERSION_TR01C
   // release CSP version, normal situation
 #elif CSP_VERSION == CSP_VERSION_DEVELOPMENT
-  #warning "selected development CSP version"
+  #pragma message "selected development CSP version"
 #else
   #error "unknown CSP version"
 #endif
@@ -253,23 +256,40 @@ static void _detect_config_tampering(void)
     }
 }
 
-void main_sleep_rq(void)
-{   // request for deep-sleep mode
-    // postpone the sleep until response correctly sent
-    _sleep_rq = TS_TRUE;
+static void _iconfig_health_check(void)
+{
+    if (iconfig_ready() != TS_TRUE)
+    {   // OTP HW error detected, chip is unusable
+        LOG_ERROR_NUM(_MAIN_ERR_OTP_FAIL);
+        os_alarm();
+    }
 }
 
+void main_sleep_rq(void)
+{   // request for sleep mode
+    // postpone the sleep until response correctly sent
+    _sleep_rq = TS_TRUE;
+    
+    // sleep request was send using L2, so we can close session immediately
+    session_close();
+}
+
+#if DEEP_SLEEP_ENABLE == 1
 void main_deep_sleep_rq(void)
 {   // request for deep-sleep mode
     // postpone the sleep until response correctly sent
     _deep_sleep_rq = TS_TRUE;
+
+    // deep-sleep request was send using L2, so we can close session immediately
+    session_close();
 }
+#endif // DEEP_SLEEP_ENABLE
 
 static void _sleep_now(void)
 {
     soc_ctrl_sleep_prepare();
     // now we have disabled SPI ISR
-    if (ui_idle() != TS_TRUE)
+    if (ui_done() != TS_TRUE)
     {   // something happen on SPI recently, dont enter sleep mode
         return;
     }
@@ -415,7 +435,7 @@ int main(void)
     
     ui_init(&_ui_rx_callback);
 
-    LOG_DEBUG("start, v%u.%u.%u", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH);
+    LOG_DEBUG("start, v: %x", shm_read(SHM_CPU_FW_VERSION));
 
     if (sec_cntr_lc_read() == LIFE_CYCLE_PROVISIONED)
     {
@@ -427,12 +447,14 @@ int main(void)
 
     flash_init();
     otp_init();
-    ptrng_init();
+    otp_timing_init();
+    ptrng_init_app();
     _prng_seed();
+    _iconfig_health_check();
     _detect_config_tampering();
 
     session_init();
-    edb_init(&edb_cfg);
+    edb_init_cfg(&edb_cfg);
     kdb_config_init();
     macandd_init();
 
@@ -449,7 +471,7 @@ int main(void)
 
         if ((ui_idle() == TS_TRUE) && (cmd_l3_idle() == TS_TRUE))
         {
-            if (msg_tx_is_idle() == TS_TRUE)
+            if (ui_done() == TS_TRUE)
             {   // response already read by MCU
                 // process asynchronous commands
                 if (_main_reboot == TS_TRUE)
@@ -478,7 +500,6 @@ int main(void)
                 else
                 {
                     main_soft_sleep();
-                    // os_sleep();
                 }
             }
             else

@@ -12,6 +12,7 @@
 #include "log.h"
 #include "msg.h"
 #include "secchnl.h"
+#include "spi.h"
 #include "tls.h"
 #include "cmd_l3.h"
 #include "ts_l3.h"
@@ -39,6 +40,10 @@ static u32 _rx_len = 0;
 
 /** @brief SPECT work in progress indicator. */
 static bool _processing = false;
+
+/** @brief Set once the result has been encrypted, so a deferred send does not
+ *         re-run secchnl_encrypt() (which would double-encrypt the buffer). */
+static bool _encrypted = false;
 
 #define _L3_MIN_SIZE (1)
 #define _L3_MAX_SIZE (SECCHNL_MAX_DATA_LEN)
@@ -218,6 +223,9 @@ void cmd_l3_reset(void)
     _rx_len_all = 0;
     _rx_len = 0;
     _processing = false;
+    _encrypted = false;
+    // the result stream (if any) is finished/aborted - clear the UI stream flag
+    ui_set_stream_active(TS_FALSE);
     // cpb_result_reset();
 }
 
@@ -405,14 +413,41 @@ void cmd_l3_task(void)
     {
         return; // some new L2 communication, wait with L3 response
     }
+    if (spi_idle() != TS_TRUE)
+    {
+        return; // wait until CS inactive (CSN up)
+    }
     if (cmd_l3_done() == TS_TRUE)
     {
-        if (_tx_len_req == 0)
+        if ((_tx_len_req == 0) && (_encrypted == false))
         {   // TX not in progress, first part of data
-            // encrypt now
+            // encrypt now (slow for large results; a RESEND_REQ may arrive during this)
             secchnl_encrypt();
+            // encrypt exactly once, even if the send below is deferred - otherwise a
+            // later pass would re-enter this branch and double-encrypt (second GCM tag)
+            _encrypted = true;
         }
+
+        // A new L2 request (e.g. RESEND_REQ) may have started during encryption, or
+        // after the idle guards at the top of this function. Re-check as late as
+        // possible so the next result chunk is not committed while a request is in
+        // flight (the RX ISR will have cleared/owned the response queue).
+        if (msg_rx_idle() != TS_TRUE)
+        {
+            return;
+        }
+        if (spi_idle() != TS_TRUE)
+        {
+            return;
+        }
+
         if (ui_response_async_blocked() == TS_TRUE)
+        {
+            return;
+        }
+        // If a RESEND_REQ was just served, defer this chunk by one pass so the pull
+        // of the re-sent chunk never triggers an immediate advance to the next one.
+        if (ui_resend_served() == TS_TRUE)
         {
             return;
         }
@@ -421,6 +456,11 @@ void cmd_l3_task(void)
             LOG_INFO("sent");
             cmd_l3_reset();
             secchnl_done();
+        }
+        else
+        {   // more chunks remain - mark the stream active so a RESEND_REQ arms the
+            // async-retry block and defers the next-chunk commit
+            ui_set_stream_active(TS_TRUE);
         }
     }
 }

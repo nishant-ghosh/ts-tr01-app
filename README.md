@@ -39,11 +39,25 @@ For instructions on how to build the FW see [Build in TS private environment](#p
 
 ## Prepare
 
-Make sure submodule is up to date:
+Make sure you have the Docker image prepared, see [Public environment](#pub-docker-environment) above.
 
-`git submodule update --init --recursive`
+To get started, clone this repository and switch into its directory:
+
+```bash
+$ git clone <this git URL> ts-tr01-boot
+$ cd ts-tr01-boot
+```
+Make sure submodules are up to date.
+```bash
+$ git submodule update --init --recursive
+```
+
+[!NOTE]
+Always run previous command after cloning or switching branches that may update submodules.
 
 ## Build steps
+
+Make sure your working directory is this project root.
 
 There are two build scripts available:
 - `build_devel.sh` produces FW for development chip version (latest state)
@@ -63,11 +77,17 @@ This command:
  * Sets `/data` as the working directory
  * Runs the `build_tr01-c.sh` script inside the container (you may use `build_devel.sh` for development version)
 
-You can find the built FW in `build/app/fw_v***.hex32`.
+After a successful build, the firmware binaries are available in the `./build/app/` directory.
+
+The build system generates two output files:
+- **`fw_v***.hex`** — standard Intel HEX format  
+- **`fw_v***.hex32`** — Verilog-compatible HEX format used for hardware integration
 
 > [!NOTE]
-> This build create just the FW binary. To package and sign the FW to obtain the FW in format suitable for
-> loading into TROPIC01, see: [FW Packager](https://github.com/tropicsquare/fw-packager)
+> This build produces only the raw firmware binary.  
+> To package and sign the firmware into a format suitable for loading onto the **TROPIC01 chip**,  
+> please refer to the [FW Packager](https://github.com/tropicsquare/fw-packager) repository.
+
 
 ## Build in Tropic Square environment
 
@@ -83,7 +103,6 @@ Supported cmake directives overview:
 * `-DCSP=<name>` - Chip support package type, currently only `umc55` supported (default).
 * `-DCSP_VERSION=<name>` - select version of the CPS `development` or `tr01-c`
 * `-DMEMORY=<type>` - select memory to place FW and data
-* `-DVERSION_MAJOR=<n>` , `-DVERSION_MINOR=<n>`, `-DVERSION_PATCH=<n>` - select version (defaults in `version.cmake`)
 * `-DSIMULATION_BUILD=<1/0>` - add some simulation support features like FTC messages (only in development version)
 
 
