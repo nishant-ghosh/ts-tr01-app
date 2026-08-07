@@ -410,6 +410,10 @@ void main_deep_sleep(void)
     otp_suspend();
     flash_suspend();
 
+    // re-enabling of freq mon not needed as deep sleep wakeup is by system reset
+    u64 sensors_enabled = sec_cntr_get_active_sensors();
+    _freq_mon_alarm_disable(sensors_enabled);
+
     LOG_DEBUG("enter deep sleep");
 
     // stop all clocks and minimize power consumption
