@@ -9,5 +9,8 @@
 #include "type.h"
 
 void os_alarm(void);
+void os_sleep(void);
+void os_power_off(void);
+void os_reset(void);
 
 #endif /* OS_H */

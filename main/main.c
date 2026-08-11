@@ -27,12 +27,11 @@
 #include "prng.h"
 #include "ptrng.h"
 #include "otp.h"
-#include "pwr.h"
 #include "shm.h"
+#include "sleep.h"
 #include "spi.h"
 #include "sec_cntr.h"
 #include "sec_cntr_regs.h"
-#include "soc_ctrl.h"
 #include "ts_rd_bool.h"
 #include "edb.h"
 #include "kdb_config.h"
@@ -300,78 +299,6 @@ void main_deep_sleep_rq(void)
 }
 #endif // DEEP_SLEEP_ENABLE
 
-static void _sleep_now(void)
-{
-    soc_ctrl_sleep_prepare();
-    // now we have disabled SPI ISR
-    if (ui_done() != TS_TRUE)
-    {   // something happen on SPI recently, dont enter sleep mode
-        return;
-    }
-    soc_ctrl_sleep_enter();
-}
-
-void main_sleep(void)
-{
-    LOG_DEBUG("enter sleep");
-
-    session_close(); 
-
-    // suspend all modules which may not be already suspended
-    ptrng_suspend(PTRNG0);
-    session_suspend();
-    otp_suspend();
-    flash_suspend();
-    pwr_suspend();
-
-    // enter sleep mode until SS interrupt
-    _sleep_now();
-    // here it continues after interrupt request from SS, but ISR is now disabled
-    _state.sleep_rq = TS_FALSE;
-
-    LOG_DEBUG("wakeup");
-
-    pwr_wakeup();
-    flash_wakeup();
-    otp_wakeup();
-
-    // reenable ISRs disabled in soc_ctrl_sleep_prepare()
-    soc_ctrl_sleep_leave();
-    // here it continues after SS ISR finished
-}
-
-void main_soft_sleep(void)
-{
-    otp_suspend();
-
-    _sleep_now();
-
-    otp_wakeup();
-    soc_ctrl_sleep_leave();
-}
-
-
-#if DEEP_SLEEP_ENABLE == 1
-void main_deep_sleep(void)
-{   // deep-sleep now    
-    // suspend all modules as in sleep
-    session_close(); 
-    session_suspend();
-    otp_suspend();
-    flash_suspend();
-
-    LOG_DEBUG("enter deep sleep");
-
-    // stop all clocks and minimize power consumption
-    // NOTE: wake-up possible only by system reset, no any memory retention
-    os_power_off();
-    //
-    LOG_ERROR("deep sleep failed");
-    // os_reset();
-    _state.deep_sleep_rq = TS_FALSE;  // in case wake-up happen, switch off deep sleep request
-}
-#endif // DEEP_SLEEP_ENABLE == 1
-
 void os_alarm(void)
 {   // reimplemented __WEAK dummy function from os.c
     void *return_address = NULL;
@@ -505,17 +432,19 @@ int main(void)
                     while (spi_idle() != TS_TRUE)
                     {
                     }
-                    main_deep_sleep();
+                    // NOTE: sleep_deep() never returns, wake-up is by system reset
+                    sleep_deep();
                 }
             #endif // DEEP_SLEEP_ENABLE
 
                 if (_state.sleep_rq == TS_TRUE)
                 {
-                    main_sleep();
+                    sleep_normal();
+                    _state.sleep_rq = TS_FALSE;
                 }
                 else
                 {
-                    main_soft_sleep();
+                    sleep_soft();
                 }
             }
             else

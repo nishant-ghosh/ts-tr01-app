@@ -33,6 +33,10 @@
     - ../ts-tr01-sdk/hal
     - ../ts-tr01-sdk/drv
     - ../ts-tr01-sdk/api
+    # CSP headers pulled in by the SDK drivers (pure defines / register maps)
+    - ../ts-tr01-sdk/csp/umc55/inc                   # hw.h
+    - ../ts-tr01-sdk/csp/umc55/tr01-c/includes/defs  # tassic_defs.h
+    - ../ts-tr01-sdk/csp/umc55/tr01-c/includes/regs  # soc_ctrl_regs.h
   :support:
     - test/support
     - test/support/stubs
@@ -86,7 +90,7 @@
   :load_paths: []
   :enabled:
     - module_generator
-    - report_tests_pretty_stdout
+    - report_tests_gtestlike_stdout
 
 :flags:
   :test:

@@ -14,6 +14,7 @@ add_executable(${TARGET}
     ts_l3.c
     secchnl.c
     session.c
+    sleep.c
     tls.c
     kdb_config.c
 )
