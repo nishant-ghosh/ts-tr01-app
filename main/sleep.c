@@ -110,6 +110,8 @@ void sleep_soft(void)
 {
     otp_suspend();
 
+    // mask the frequency monitor alarm channel over the whole
+    // oscillator stand-by window if it is enabled
     u64 sensors_enabled = sec_cntr_get_active_sensors();
     _freq_mon_alarm_disable(sensors_enabled);
 
@@ -118,6 +120,7 @@ void sleep_soft(void)
     otp_wakeup();
     soc_ctrl_sleep_leave();
 
+    // restore the freq mon to the previous state
     _freq_mon_alarm_restore(sensors_enabled);
 }
 
@@ -129,6 +132,8 @@ void sleep_deep(void)
     otp_suspend();
     flash_suspend();
 
+    // mask the frequency monitor alarm channel over the whole
+    // oscillator stand-by window if it is enabled
     // re-enabling of freq mon not needed as deep sleep wakeup is by system reset
     u64 sensors_enabled = sec_cntr_get_active_sensors();
     _freq_mon_alarm_disable(sensors_enabled);
