@@ -54,9 +54,9 @@ static bool _encrypted = false;
 
 static u32 _result_buffer[SECCHNL_MAX_DATA_LEN / sizeof(u32)];
 
-void cmd_l3_init(void)
+ts_bool cmd_l3_init(void)
 {
-    tls_init();
+    return tls_init();
 }
 
 
