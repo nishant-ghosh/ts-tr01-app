@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     2. R_Mem_Data_Write, Random_Value_Get, ECC_Key_Generate and ECC_Key_Store L3 commands.
 - `cmd_l3_init()`: add `ts_bool` return value and propagate return value of `tls_init()`.
 - `main()`: go to alarm if `cmd_l3_init()` fails.
+- `cmd_l3_task()`: if `secchnl_encrypt()` fails, go to alarm.
 
 ## [2.1.0] - 2026-07-21
 
