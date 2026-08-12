@@ -72,7 +72,9 @@ ts_l3_result_t ts_l3_ping(ts_l3_ping_output_t *output, ts_l3_ping_input_t *input
         return TS_L3_RESULT_INVALID_LENGTH;
     }
     // just return the same as input
-    secchnl_result_data((u8 *)input, input_len);
+    // The function can fail only on bad arguments, but given the current implementation
+    // and the check of input_len above, it can't fail.
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)input, input_len));
     return TS_L3_RESULT_OK;
 }
 
@@ -113,7 +115,8 @@ ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, t
     }
     pairing_key_read(output->s_hipub, input->slot);
 
-    secchnl_result_data((u8 *)output, sizeof(*output));
+    // The function can fail only on bad arguments, but given the current arguments, it can't fail.
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
 
@@ -175,7 +178,8 @@ ts_l3_result_t ts_l3_r_config_read(ts_l3_r_config_read_output_t *output, ts_l3_r
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
     output->value = flash_read_word(LAYOUT_FLASH_ADDR_R_CONFIG + input->address);
-    secchnl_result_data((u8 *)output, sizeof(*output));
+    // The function can fail only on bad arguments, but given the current arguments, it can't fail.
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
 
@@ -217,7 +221,8 @@ ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
     output->value = iconfig_read_word(input->address);
-    secchnl_result_data((u8 *)output, sizeof(*output));
+    // The function can fail only on bad arguments, but given the current arguments, it can't fail.
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
 
@@ -273,7 +278,8 @@ ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_
     puf_suspend();
 
     OS_ASSERT(len<=sizeof(output->data));
-    secchnl_result_data((u8 *)output, offsetof(typeof(*output), data) + len);
+    // The function can fail only on bad arguments, but because OS_ASSERT passed, it can't fail.
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, offsetof(typeof(*output), data) + len));
     return TS_L3_RESULT_OK;
 }
 
@@ -307,7 +313,9 @@ ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, t
     }
     _rng_read((u8 *)output->random_data, n);
 
-    secchnl_result_data((u8 *)output,  offsetof(typeof(*output), random_data) + n);
+    // The function can fail only on bad arguments, but given the current implementation
+    // and the check of n above, it can't fail.
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output,  offsetof(typeof(*output), random_data) + n));
     return TS_L3_RESULT_OK;
 }
 
@@ -491,7 +499,8 @@ ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mco
     switch (mcounter_get((u8 *)&(output->mcounter_val), (mcounter_id_t)input->mcounter_index))
     {
     case MCOUNTER_OK:
-        secchnl_result_data((u8 *)output, sizeof(*output));
+        // The function can fail only on bad arguments, but given the current arguments, it can't fail.    
+        TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
         return TS_L3_RESULT_OK;
     case MCOUNTER_COUNTER_INVALID:
         return TS_L3_RESULT_COUNTER_INVALID;
