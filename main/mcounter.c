@@ -215,7 +215,8 @@ static inline ts_bool _flash_read_counter(mcounter_t *c, u32 addr)
 static inline void _flash_write_counter(u32 addr, mcounter_t *c)
 {
     flash_erase_sector(addr);
-    flash_write_sector(addr, (u32 *)c);
+    // TODO[CRITICAL]: when implementing ETR01FW-67, properly handle flash_write_sector() return value!
+    TS_IGNORE_RESULT(flash_write_sector(addr, (u32 *)c));
 }
 
 static ts_bool _force_erase_sector(u32 addr)
