@@ -77,7 +77,9 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
         if (otp_write_word_verify(addr + i,tmp) != TS_TRUE)
         {
             // This is OTP HW error, invalidate key, it is unusable
-            pairing_key_invalidate(slot);
+            // Try to invalidate and ignore retval - if it fails,
+            // the slot won't be usable anyway, because it can't be written.
+            TS_IGNORE_RESULT(pairing_key_invalidate(slot));
             memerase_safe(&tmp, sizeof(tmp)); // clear the key from stack
             return (TS_FALSE);
         }
