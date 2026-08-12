@@ -32,13 +32,13 @@ ts_bool tls_init(void)
     return TS_TRUE;
 }
 
-ts_bool _spect_task(void)
+static TS_CHECK_RETVAL ts_bool _spect_task(void)
 {
     spect_exec_cmd();
     return (spect_wait_done());
 }
 
-static ts_bool _spect_x25519_process(u8 op, u8 *dest, u8 dest_len, u8 *src, u8 src_len)
+static TS_CHECK_RETVAL ts_bool _spect_x25519_process(u8 op, u8 *dest, u8 dest_len, u8 *src, u8 src_len)
 {
     spect_op_init(op, src_len);
 
@@ -97,7 +97,7 @@ ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 hash[SCB_HASH_SIZE])
 
 #define CHECK(x) if ((x) != TS_TRUE) return TS_FALSE;
 
-static inline ts_bool _eddsa_set_context(u32 nonce, u8 *hash)
+static inline TS_CHECK_RETVAL ts_bool _eddsa_set_context(u32 nonce, u8 *hash)
 {
     spect_write_dram_in(SPECT_INP_EDDSA_SET_CONTEXT_SCH, hash, SCB_HASH_SIZE);
     spect_write_dram_in(SPECT_INP_EDDSA_SET_CONTEXT_SCN, (u8 *)&nonce, sizeof(nonce));
