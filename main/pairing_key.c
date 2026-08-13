@@ -24,7 +24,7 @@ enum {
 
 #define _PAIRING_KEY_STATE_ADDR(slot) (LAYOUT_OTP_ADDR_S_H_PUB_STATE + ((slot) << 2))
 
-static u32 _pairing_key_addr(pairing_key_slot_t slot)
+static TS_CHECK_RETVAL u32 _pairing_key_addr(pairing_key_slot_t slot)
 {
     OS_ASSERT(slot < LAYOUT_OTP_S_H_PUB_SLOTS);
     return (LAYOUT_OTP_ADDR_S_H_PUB + (slot * LAYOUT_OTP_KEY_SIZE));
