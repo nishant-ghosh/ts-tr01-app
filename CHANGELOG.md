@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add `memerase_safe` to suitable places in code to remove sensitive values
 - Refactor the globals state into `main_state_t` to match bootloader
 - Harden the `main_state_t.alarm_detected` flag to use `ts_rd_bool`
+- `_ui_rx_callback()`: change return value type to `void` following the `ui_callback_t` change in the SDK - every exit path already answers the host with an L2 result code, so the return value carried no information the caller could act on.
 
 ### Fixed
 - The Secure Clock frequency monitor could raise a false alarm while the system oscillator is stopped for sleep and while it ramps back up. Its alarm channel is now masked before going to sleep, and the monitor is cleared before the channel is enabled again. Applied to both `main_soft_sleep()` and `main_sleep()`. Needs a new `sec_cntr_get_active_sensors()` from the SDK.
