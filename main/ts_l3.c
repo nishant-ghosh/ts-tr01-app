@@ -49,10 +49,17 @@ static ts_bool _co_address_valid(u16 address)
     return TS_TRUE;
 }
 
+/**
+ * @brief Wakes up PTRNG, reads `n` random bytes and suspends it.
+ * @warning If reading from PTRNG fails, alarm is entered.
+ * 
+ * @param dest Buffer for random data
+ * @param n Number of random bytes to read
+ */
 static void _rng_read(u8 *dest, size_t n)
 {
     ptrng_wakeup(PTRNG1);
-    ptrng_read(PTRNG1, dest, n);
+    OS_ASSERT(ptrng_read(PTRNG1, dest, n) == TS_TRUE);
     ptrng_suspend(PTRNG1);
 }
 

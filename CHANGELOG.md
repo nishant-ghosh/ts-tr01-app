@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Secure Clock frequency monitor could raise a false alarm while the system oscillator is stopped for sleep and while it ramps back up. Its alarm channel is now masked before going to sleep, and the monitor is cleared before the channel is enabled again. Applied to both `main_soft_sleep()` and `main_sleep()`. Needs a new `sec_cntr_get_active_sensors()` from the SDK.
 - Make the member `alarm_detected` of `main_state_t` `volatile`, as it is set in ISRs.
 - `os_alarm()`: use `ARCH_READ_RETURN_ADDRESS` macro instead of plain `asm` to read the `ra` register.
+- PTRNG: fix ignored return value of `ptrng_read()`. Now, alarm is entered on `TS_FALSE` during:
+    1. initialization phase where PRNG is seeded,
+    2. R_Mem_Data_Write, Random_Value_Get, ECC_Key_Generate and ECC_Key_Store L3 commands.
 
 ## [2.1.0] - 2026-07-21
 
