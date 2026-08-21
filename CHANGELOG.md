@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ts_l2_get_log_req()` and `os_alarm()`: bound `debug_fetch()` by `sizeof()` of the destination instead of `TS_L2_MAX_LEN_DATA`.
 - `ts_l2_get_info_req()`: the two `output->object` size checks are `_Static_assert` instead of `OS_ASSERT`, as both compare compile-time constants.
 - `_ui_rx_callback()`: `response` is `static`, so a handler overrun cannot reach this function's own saved `ra`. Does not prevent an overrun, only keeps it off the return path.
+- `session_close()`: a failed MBIST erase of the sensitive data is logged now instead of being ignored (`os_alarm()` cannot be called from there, because it calls `session_close()` itself).
 
 ## [2.1.0] - 2026-07-21
 

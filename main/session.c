@@ -24,6 +24,8 @@
 #include "log.h"
 LOG_DEF("CPB");
 
+#define _SESSION_ERR_MBIST_ERASE 1
+
 #define _SESSIONS_MAX (4)
 
 
@@ -156,8 +158,13 @@ void session_close(void)
     session_suspend();
 
     // clear all sensitive data using MBIST
-    mbist_erase(MBIST_CHN_SPECT_DRAM_IN | MBIST_CHN_SPECT_DRAM_OUT | MBIST_CHN_SPECT_RF_0 | MBIST_CHN_SPECT_RF_1
-              | MBIST_CHN_CPB_CMD_BUF | MBIST_CHN_CPB_RES_BUF | MBIST_CHN_FSS_RAM_BUF);
+    // NOTE: os_alarm() cant be called here, because it calls session_close() itself
+    if (mbist_erase(MBIST_CHN_SPECT_DRAM_IN | MBIST_CHN_SPECT_DRAM_OUT |
+                    MBIST_CHN_SPECT_RF_0 | MBIST_CHN_SPECT_RF_1 | MBIST_CHN_CPB_CMD_BUF |
+                    MBIST_CHN_CPB_RES_BUF | MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+    {
+        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+    }
 }
 
 ts_bool session_ready(void)
