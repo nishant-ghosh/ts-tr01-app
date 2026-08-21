@@ -14,7 +14,6 @@ stages:
 ###################################################################################################
 # Unit tests (Ceedling/CMock)
 # Compiled and run on the host (no RISC-V toolchain required).
-# Uses mise to install Ruby without root if system Ruby is too old.
 ###################################################################################################
 unit_tests:
   stage: test
@@ -22,13 +21,10 @@ unit_tests:
     - shell
   script:
     - |
-      if ! ruby -e 'exit(RUBY_VERSION >= "2.6.0" ? 0 : 1)' 2>/dev/null; then
-        curl https://mise.run | sh
-        MISE_LOG_LEVEL=error MISE_RUBY_COMPILE=0 ~/.local/bin/mise install ruby@3.2 -y
-        export PATH="$(~/.local/bin/mise where ruby@3.2)/bin:$PATH"
-      fi
-      gem install ceedling --no-document
-      cd tests && ceedling test:all
+      source setup_env
+      cd tests
+      ceedling clobber  # deletes old data
+      ceedling test:all
 
 
 ###################################################################################################
