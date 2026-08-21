@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cmd_l3_init()`: add `ts_bool` return value and propagate return value of `tls_init()`.
 - `main()`: go to alarm if `cmd_l3_init()` fails.
 - `cmd_l3_task()`: if `secchnl_encrypt()` fails, go to alarm.
+- `_ui_rx_callback()`: check the handler's claimed L2 response length against `TS_L2_MAX_LEN_DATA` before the `(u8)` cast, which turned both an overflow of `response.data` and an over-claimed length into a plausible one.
+- `CMD_EXECUTE()`: `_Static_assert` that the L2 output struct fits into `response.data`, as `CMD_L3_EXECUTE()` already does for `_result_buffer`.
+- `ts_l2_get_log_req()` and `os_alarm()`: bound `debug_fetch()` by `sizeof()` of the destination instead of `TS_L2_MAX_LEN_DATA`.
+- `ts_l2_get_info_req()`: the two `output->object` size checks are `_Static_assert` instead of `OS_ASSERT`, as both compare compile-time constants.
+- `_ui_rx_callback()`: `response` is `static`, so a handler overrun cannot reach this function's own saved `ra`. Does not prevent an overrun, only keeps it off the return path.
 
 ## [2.1.0] - 2026-07-21
 
