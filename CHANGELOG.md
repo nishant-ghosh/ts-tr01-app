@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `_ui_rx_callback()`: change return value type to `void` following the `ui_callback_t` change in the SDK - every exit path already answers the host with an L2 result code, so the return value carried no information the caller could act on.
 
 ### Fixed
+- `_send_response()`: assert the L3 chunk length before `ui_response_async()`. `_tx_len` is already advanced, so a frame `msg_tx_send()` rejects leaves the cursor past a chunk the `RESEND_REQ` buffers never recorded.
 - The Secure Clock frequency monitor could raise a false alarm while the system oscillator is stopped for sleep and while it ramps back up. Its alarm channel is now masked before going to sleep, and the monitor is cleared before the channel is enabled again. Applied to both `main_soft_sleep()` and `main_sleep()`. Needs a new `sec_cntr_get_active_sensors()` from the SDK.
 - Make the member `alarm_detected` of `main_state_t` `volatile`, as it is set in ISRs.
 - `os_alarm()`: use `ARCH_READ_RETURN_ADDRESS` macro instead of plain `asm` to read the `ra` register.

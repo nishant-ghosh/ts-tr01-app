@@ -379,6 +379,12 @@ static ts_bool _send_response(void)
         result = TS_TRUE;
     }
 
+    // _tx_len above has already advanced past this chunk, so a frame msg_tx_send() cannot
+    // queue would leave the cursor ahead of what the RESEND_REQ buffers hold and a later
+    // RESEND_REQ would replay a chunk the host already has. response.len is bounded by
+    // TS_L3_CHUNK_SIZE, so this is unreachable; assert here, at the layer owning the cursor,
+    // rather than in the TX driver, which the alarm path itself has to use.
+    OS_ASSERT(response.len <= TS_L2_MAX_LEN_DATA);
     ui_response_async(&response);
     return result;
 }
