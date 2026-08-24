@@ -120,7 +120,7 @@ static void _sec_cntr_configure_workaround(void )
     _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_C_1_ADDR, int_en);
 }
 
-static ts_bool _ui_rx_callback(msg_t *msg)
+static void _ui_rx_callback(msg_t *msg)
 {
 
 #define CMD_EXECUTE(name) \
@@ -168,7 +168,7 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     case TS_L2_RESEND_REQ:
         // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_resend_req);
-        return (TS_TRUE);
+        return; // ts_l2_resend_req() re-sent the retained response itself
 
     case TS_L2_SLEEP_REQ:
         // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
@@ -199,11 +199,11 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     default:
         response.hdr = TS_L2_RESP_UNKNOWN_REQ;
         ui_response(&response);
-        return TS_FALSE;
+        return;
     }
     response.len = (u8)ts_result;
     ui_response(&response);
-    return TS_TRUE;
+    return;
 
 err:
     // in case of error ts_result contains negative error code (instead of length)
@@ -211,7 +211,6 @@ err:
     LOG_DEBUG("rsp=%x", response.hdr);
     response.len = 0;
     ui_response(&response);
-    return TS_FALSE;
 #undef CMD_EXECUTE
 }
 
