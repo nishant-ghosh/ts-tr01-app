@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PTRNG: fix ignored return value of `ptrng_read()`. Now, alarm is entered on `TS_FALSE` during:
     1. initialization phase where PRNG is seeded,
     2. R_Mem_Data_Write, Random_Value_Get, ECC_Key_Generate and ECC_Key_Store L3 commands.
+- `cmd_l3_init()`: add `ts_bool` return value and propagate return value of `tls_init()`.
+- `main()`: go to alarm if `cmd_l3_init()` fails.
 
 ## [2.1.0] - 2026-07-21
 

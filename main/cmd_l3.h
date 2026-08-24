@@ -12,7 +12,12 @@
 #include "type.h"
 #include "api.h"
 
-void cmd_l3_init(void);
+/**
+ * @brief Initializes the L3 command processing module.
+ *
+ * @return TS_TRUE if initialization is successful, otherwise TS_FALSE.
+ */
+ts_bool cmd_l3_init(void) TS_CHECK_RETVAL;
 
 /**
  * @brief Reset L3 message receiving (cancel partially received).

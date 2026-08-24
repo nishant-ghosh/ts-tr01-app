@@ -408,7 +408,7 @@ int main(void)
     macandd_init();
 
     mcounter_main_init();
-    cmd_l3_init();
+    OS_ASSERT(cmd_l3_init() == TS_TRUE);
     // NOTE: we dont init PUF which was initialized by bootloader
 
     spi_set_chip_status(TS_CHIP_ST_IDLE);
