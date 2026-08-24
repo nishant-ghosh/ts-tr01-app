@@ -227,11 +227,16 @@ static ts_bool _get_cfg_debug_bit(u32 cfg_item)
 /**
  * @brief Seed the fast RNG using true random value
  */
+/**
+ * @brief Seed the fast pseudo RNG using random value from PTRNG1.
+ * @warning If reading from PTRNG fails, alarm is entered.
+ *
+ */
 static void _prng_seed(void)
 {
     u32 rnd = 0;
     ptrng_wakeup(PTRNG1);
-    ptrng_read(PTRNG1, (u8 *)&rnd, sizeof(rnd));
+    OS_ASSERT(ptrng_read(PTRNG1, (u8 *)&rnd, sizeof(rnd)) == TS_TRUE);
     ptrng_suspend(PTRNG1);
     prng_seed(rnd);
 }
