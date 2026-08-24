@@ -344,7 +344,9 @@ void os_alarm_isr(void)
 
 void main_reboot_rq(u32 cmd)
 {
-    shm_set(SHM_OFFSET_STATE_COMMAND, cmd);
+    // shm_set() can only fail on bad offset argument, but the currently passed offset is guaranteed to pass.
+    // WARNING: if SHM_OFFSET_STATE_COMMAND changes, verify it still can't fail.
+    TS_IGNORE_RESULT(shm_set(SHM_OFFSET_STATE_COMMAND, cmd));
     _state.do_reboot = TS_TRUE;
 }
 
