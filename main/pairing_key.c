@@ -24,7 +24,7 @@ enum {
 
 #define _PAIRING_KEY_STATE_ADDR(slot) (LAYOUT_OTP_ADDR_S_H_PUB_STATE + ((slot) << 2))
 
-static u32 _pairing_key_addr(pairing_key_slot_t slot)
+static TS_CHECK_RETVAL u32 _pairing_key_addr(pairing_key_slot_t slot)
 {
     OS_ASSERT(slot < LAYOUT_OTP_S_H_PUB_SLOTS);
     return (LAYOUT_OTP_ADDR_S_H_PUB + (slot * LAYOUT_OTP_KEY_SIZE));
@@ -77,7 +77,9 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key)
         if (otp_write_word_verify(addr + i,tmp) != TS_TRUE)
         {
             // This is OTP HW error, invalidate key, it is unusable
-            pairing_key_invalidate(slot);
+            // Try to invalidate and ignore retval - if it fails,
+            // the slot won't be usable anyway, because it can't be written.
+            TS_IGNORE_RESULT(pairing_key_invalidate(slot));
             memerase_safe(&tmp, sizeof(tmp)); // clear the key from stack
             return (TS_FALSE);
         }

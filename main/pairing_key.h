@@ -25,7 +25,7 @@ typedef size_t pairing_key_slot_t;
  * @param[in] slot Slot index to check.
  * @return Status code of the slot (see TS_L3_RESULT_PAIRING_KEY_* ).
  */
-u8 pairing_key_state(pairing_key_slot_t slot);
+u8 pairing_key_state(pairing_key_slot_t slot) TS_CHECK_RETVAL;
 
 
 /**
@@ -51,7 +51,7 @@ void pairing_key_read(u8 *dest, pairing_key_slot_t slot);
  * @param[in] key Pointer to the key data to be written.
  * @return `TS_TRUE` if the write verification succeeds, `TS_FALSE` otherwise.
  */
-ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key);
+ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key) TS_CHECK_RETVAL;
 
 /**
  * @brief Invalidate a pairing key slot.
@@ -62,7 +62,7 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key);
  * @param[in] slot Slot index to invalidate.
  * @return `TS_TRUE` if the invalidation succeeds, `TS_FALSE` otherwise.
  */
-ts_bool pairing_key_invalidate(pairing_key_slot_t slot);
+ts_bool pairing_key_invalidate(pairing_key_slot_t slot) TS_CHECK_RETVAL;
 
 
 #endif // ! PAIRING_KEY_H
