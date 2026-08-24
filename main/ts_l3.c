@@ -72,8 +72,9 @@ ts_l3_result_t ts_l3_ping(ts_l3_ping_output_t *output, ts_l3_ping_input_t *input
         return TS_L3_RESULT_INVALID_LENGTH;
     }
     // just return the same as input
-    // The function can fail only on bad arguments, but given the current implementation
-    // and the check of input_len above, it can't fail.
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN. input_len is bounded by
+    // sizeof(*input) above, so the static assert rules the failure out at compile time.
+    _Static_assert(sizeof(*input) <= SECCHNL_MAX_DATA_LEN, "ping input exceeds L3 data buffer");
     TS_IGNORE_RESULT(secchnl_result_data((u8 *)input, input_len));
     return TS_L3_RESULT_OK;
 }
@@ -115,7 +116,8 @@ ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, t
     }
     pairing_key_read(output->s_hipub, input->slot);
 
-    // The function can fail only on bad arguments, but given the current arguments, it can't fail.
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN, ruled out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
@@ -178,7 +180,8 @@ ts_l3_result_t ts_l3_r_config_read(ts_l3_r_config_read_output_t *output, ts_l3_r
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
     output->value = flash_read_word(LAYOUT_FLASH_ADDR_R_CONFIG + input->address);
-    // The function can fail only on bad arguments, but given the current arguments, it can't fail.
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN, ruled out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
@@ -221,7 +224,8 @@ ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
     output->value = iconfig_read_word(input->address);
-    // The function can fail only on bad arguments, but given the current arguments, it can't fail.
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN, ruled out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
@@ -277,8 +281,11 @@ ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_
     // NOTE: zero length is valid number, it means empty slot
     puf_suspend();
 
+    // 'len' comes from the flash driver, so it is checked at runtime. Together with the
+    // static assert this bounds the result length by sizeof(*output) <= SECCHNL_MAX_DATA_LEN,
+    // the only failure mode of secchnl_result_data().
     OS_ASSERT(len<=sizeof(output->data));
-    // The function can fail only on bad arguments, but because OS_ASSERT passed, it can't fail.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, offsetof(typeof(*output), data) + len));
     return TS_L3_RESULT_OK;
 }
@@ -313,8 +320,9 @@ ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, t
     }
     _rng_read((u8 *)output->random_data, n);
 
-    // The function can fail only on bad arguments, but given the current implementation
-    // and the check of n above, it can't fail.
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN. The check of n above bounds the
+    // result length by sizeof(*output), so the static assert rules it out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     TS_IGNORE_RESULT(secchnl_result_data((u8 *)output,  offsetof(typeof(*output), random_data) + n));
     return TS_L3_RESULT_OK;
 }
@@ -496,10 +504,12 @@ ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mco
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
+    // The only failure mode of secchnl_result_data() below is len > SECCHNL_MAX_DATA_LEN,
+    // ruled out at compile time. Declared here, a label cannot be followed by a declaration.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     switch (mcounter_get((u8 *)&(output->mcounter_val), (mcounter_id_t)input->mcounter_index))
     {
     case MCOUNTER_OK:
-        // The function can fail only on bad arguments, but given the current arguments, it can't fail.    
         TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
         return TS_L3_RESULT_OK;
     case MCOUNTER_COUNTER_INVALID:
