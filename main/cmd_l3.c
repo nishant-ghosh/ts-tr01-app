@@ -444,7 +444,12 @@ void cmd_l3_task(void)
         if ((_tx_len_req == 0) && (_encrypted == false))
         {   // TX not in progress, first part of data
             // encrypt now (slow for large results; a RESEND_REQ may arrive during this)
-            secchnl_encrypt();
+            
+            // NOTE: cmd_l3_exec() guarantees a result length of 1..SECCHNL_MAX_DATA_LEN,
+            // so a failure here means the length got corrupted - treat it as a fault
+            // and alarm instead of reporting an L2 error (no retry oracle).
+            // Do not turn this into OS_SANITY, it would drop the encryption itself.
+            OS_ASSERT(secchnl_encrypt() == TS_TRUE);
             // encrypt exactly once, even if the send below is deferred - otherwise a
             // later pass would re-enter this branch and double-encrypt (second GCM tag)
             _encrypted = true;
