@@ -23,7 +23,7 @@ void session_suspend(void);
 
 void session_close(void);
 
-ts_bool session_ready(void);
+ts_bool session_ready(void) TS_CHECK_RETVAL;
 
 /**
  * @brief Check if L3 command goes through CPB buffer internally.
@@ -32,7 +32,7 @@ ts_bool session_ready(void);
  * @returns TS_TRUE if if CPB data buffer accessible only by HW access
  *          TS_FALSE  if data accessible to CPU 
  */
-ts_bool session_mode_cpb(u8 cmd);
+ts_bool session_mode_cpb(u8 cmd) TS_CHECK_RETVAL;
 
 #endif // !SESSION_H
 

@@ -17,7 +17,7 @@
  * @param[in] cfg_addr CO address. See enum APPLICATION_CO_REGS.
  * @returns u32 CO
  */
-u32 cfg_read_word(u32 cfg_addr);
+u32 cfg_read_word(u32 cfg_addr) TS_CHECK_RETVAL;
 
 /**
  * @brief Get bit configuration state from an configuration object.
@@ -26,7 +26,7 @@ u32 cfg_read_word(u32 cfg_addr);
  * @param[in] cfg_item 
  * @returns TS_TRUE if enabled, TS_FALSE if disabled
  */
-ts_bool cfg_get_bit(u32 cfg_addr, u32 cfg_item);
+ts_bool cfg_get_bit(u32 cfg_addr, u32 cfg_item) TS_CHECK_RETVAL;
 
 #endif // ! CFG_H
 

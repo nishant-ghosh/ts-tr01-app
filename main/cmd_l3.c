@@ -68,7 +68,7 @@ static void cmd_l3_setup(void)
     }
 }
 
-static ts_bool cmd_l3_exec(void)
+static TS_CHECK_RETVAL ts_bool cmd_l3_exec(void)
 {
 #define CMD_L3_EXECUTE(name) \
     result = name((name##_output_t *)_result_buffer, (name##_input_t *)pdata, (ts_l3_len_t)len); \
@@ -232,7 +232,7 @@ static ts_bool cmd_l3_exec(void)
 #undef CMD_L3_EXECUTE
 }
 
-static ts_bool cmd_l3_done(void)
+static TS_CHECK_RETVAL ts_bool cmd_l3_done(void)
 {
     // currently all supported commands are processed online
     return (TS_TRUE);
@@ -320,7 +320,7 @@ ts_bool cmd_l3_rx_done(void)
     return TS_FALSE; // some data missing
 }
 
-static ts_bool _send_response(void)
+static TS_CHECK_RETVAL ts_bool _send_response(void)
 {
     msg_t response;
     u8 chunk_size = TS_L3_CHUNK_SIZE;

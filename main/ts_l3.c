@@ -38,7 +38,7 @@ LOG_DEF("L3");
 #define _R_MEM_FLASH_ADDRESS(slot) (LAYOUT_FLASH_ADDR_USER_DATA + ((slot) << 9))
 #define _R_MEM_DATA_OFFSET offsetof(ts_l3_r_mem_data_write_input_t, data)
 
-static ts_bool _co_address_valid(u16 address)
+static TS_CHECK_RETVAL ts_bool _co_address_valid(u16 address)
 {
     if ((address & 0x3) // not u32 aligned
      || (address >= LAYOUT_FLASH_SIZE_R_CONFIG))
@@ -327,7 +327,7 @@ ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, t
     return TS_L3_RESULT_OK;
 }
 
-static ts_bool _spect_ecc_task(u8 op, int size)
+static TS_CHECK_RETVAL ts_bool _spect_ecc_task(u8 op, int size)
 {
     // for ECC operations we need to enable PUF and SPECT
     spect_wakeup();

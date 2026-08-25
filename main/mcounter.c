@@ -42,7 +42,7 @@ typedef struct {
 
 static u32 enabled_mask = 0; /** @brief All counters disabled by default. */
 
-static ts_bool _id_valid(mcounter_id_t id)
+static TS_CHECK_RETVAL ts_bool _id_valid(mcounter_id_t id)
 {
     if ((id > MCOUNTER_ID_MAX)
   #if MCOUNTER_ID_MIN > 0
@@ -55,7 +55,7 @@ static ts_bool _id_valid(mcounter_id_t id)
     return TS_TRUE;
 }
 
-static ts_bool _id_enabled(mcounter_id_t id)
+static TS_CHECK_RETVAL ts_bool _id_enabled(mcounter_id_t id)
 {
     return ((enabled_mask & (1UL << id)) ? TS_TRUE : TS_FALSE);
 }
@@ -71,7 +71,7 @@ static void _id_disable(mcounter_id_t id)
     enabled_mask &= ~(1UL << id);
 }
 
-static ts_bool _empty(const u32 *buf, size_t size)
+static TS_CHECK_RETVAL ts_bool _empty(const u32 *buf, size_t size)
 {
     size >>= 2; // bytes to words
 
@@ -85,7 +85,7 @@ static ts_bool _empty(const u32 *buf, size_t size)
     return TS_TRUE;
 }
 
-static ts_bool _check_bit_field(const u32 *buf, size_t size)
+static TS_CHECK_RETVAL ts_bool _check_bit_field(const u32 *buf, size_t size)
 {   // check if bit field is consistent == row of zeroes + row of ones
     u32 i = 0;
 
@@ -130,7 +130,7 @@ static ts_bool _check_bit_field(const u32 *buf, size_t size)
     return TS_TRUE;
 }
 
-static u32 _cnt_cleared_bits(mcounter_t *c)
+static TS_CHECK_RETVAL u32 _cnt_cleared_bits(mcounter_t *c)
 {
     u32 *buf = c->bits;
     size_t size = (sizeof(c->bits) >> 2);  // number of words
@@ -158,7 +158,7 @@ static u32 _cnt_cleared_bits(mcounter_t *c)
     return (n);
 }
 
-static u32 _clear_next_bit(mcounter_t *c)
+static TS_CHECK_RETVAL u32 _clear_next_bit(mcounter_t *c)
 {   // returns offset in words which should be written
     u32 *buf = c->bits;
     size_t size = (sizeof(c->bits) >> 2); // number of words
@@ -181,7 +181,7 @@ static u32 _clear_next_bit(mcounter_t *c)
     return (0);
 }
 
-static ts_bool _counter_valid(mcounter_t *c)
+static TS_CHECK_RETVAL ts_bool _counter_valid(mcounter_t *c)
 {
     if (c->base == MCOUNTER_EMPTY_VALUE)
     {
@@ -199,7 +199,7 @@ static ts_bool _counter_valid(mcounter_t *c)
  * @param dest Destination for data
  * @returns TS_TRUE if successfully read
  */
-static ts_bool _flash_read_sector_no_ecc(u32 *dest, u32 addr)
+static TS_CHECK_RETVAL ts_bool _flash_read_sector_no_ecc(u32 *dest, u32 addr)
 {
     flash_ecc_disable();
     ts_bool result = flash_read_sector(dest, addr);
@@ -207,7 +207,7 @@ static ts_bool _flash_read_sector_no_ecc(u32 *dest, u32 addr)
     return result;
 }
 
-static inline ts_bool _flash_read_counter(mcounter_t *c, u32 addr)
+static inline TS_CHECK_RETVAL ts_bool _flash_read_counter(mcounter_t *c, u32 addr)
 {
     return (_flash_read_sector_no_ecc((u32 *)c, addr));
 }
@@ -219,7 +219,7 @@ static inline void _flash_write_counter(u32 addr, mcounter_t *c)
     TS_IGNORE_RESULT(flash_write_sector(addr, (u32 *)c));
 }
 
-static ts_bool _force_erase_sector(u32 addr)
+static TS_CHECK_RETVAL ts_bool _force_erase_sector(u32 addr)
 {
     if (flash_verify_erased(addr) == TS_TRUE)
     {
@@ -237,7 +237,7 @@ static ts_bool _force_erase_sector(u32 addr)
     return TS_FALSE;
 }
 
-static ts_bool _overwrite_cnt(u32 addr, mcounter_t *c)
+static TS_CHECK_RETVAL ts_bool _overwrite_cnt(u32 addr, mcounter_t *c)
 {
     u32 value = c->base;
 

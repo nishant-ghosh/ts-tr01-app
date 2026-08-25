@@ -231,7 +231,7 @@ err:
  * @returns TS_TRUE - If the cfg_item bitfield is non-zero
  *          TS_FALSE - If the cfg_item bitfield is zero
  */
-static ts_bool _get_cfg_debug_bit(u32 cfg_item)
+static TS_CHECK_RETVAL ts_bool _get_cfg_debug_bit(u32 cfg_item)
 {
     return (cfg_get_bit(BOOTLOADER_CO_CFG_DEBUG_ADDR, cfg_item));
 }

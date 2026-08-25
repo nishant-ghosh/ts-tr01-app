@@ -41,7 +41,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l2_get_info_req_input_t;
 
-ts_l2_result_t ts_l2_get_info_req(ts_l2_get_info_req_output_t *output, ts_l2_get_info_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_get_info_req(ts_l2_get_info_req_output_t *output, ts_l2_get_info_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** Handshake_Req ********************************
  * Request to execute a Secure Channel Handshake and establish a new Secure Channel Session (TROPIC01 moves to Secure Channel Mode).
@@ -76,7 +76,7 @@ typedef struct {
     # define TS_L2_HANDSHAKE_REQ_PKEY_INDEX_PAIRING_KEY_SLOT_3 3 // Corresponds to $S_{H3Pub}$.
 } __attribute__((__packed__)) ts_l2_handshake_req_input_t;
 
-ts_l2_result_t ts_l2_handshake_req(ts_l2_handshake_req_output_t *output, ts_l2_handshake_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_handshake_req(ts_l2_handshake_req_output_t *output, ts_l2_handshake_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 /****************************** Encrypted_Cmd_Req ******************************
  * Request to execute an L3 Command.
@@ -99,7 +99,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l2_encrypted_cmd_req_input_t;
 
-ts_l2_result_t ts_l2_encrypted_cmd_req(ts_l2_encrypted_cmd_req_output_t *output, ts_l2_encrypted_cmd_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_encrypted_cmd_req(ts_l2_encrypted_cmd_req_output_t *output, ts_l2_encrypted_cmd_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 /************************** Encrypted_Session_Abt_Req **************************
  * Request to abort current Secure Channel Session and execution of L3 command (TROPIC01 moves to Idle Mode).
@@ -112,7 +112,7 @@ typedef void ts_l2_encrypted_session_abt_req_output_t;
 
 typedef void ts_l2_encrypted_session_abt_req_input_t;
 
-ts_l2_result_t ts_l2_encrypted_session_abt_req(ts_l2_encrypted_session_abt_req_output_t *output, ts_l2_encrypted_session_abt_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_encrypted_session_abt_req(ts_l2_encrypted_session_abt_req_output_t *output, ts_l2_encrypted_session_abt_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************** Resend_Req *********************************
  * Request for TROPIC01 to resend the last L2 Response.
@@ -125,7 +125,7 @@ typedef void ts_l2_resend_req_output_t;
 
 typedef void ts_l2_resend_req_input_t;
 
-ts_l2_result_t ts_l2_resend_req(ts_l2_resend_req_output_t *output, ts_l2_resend_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_resend_req(ts_l2_resend_req_output_t *output, ts_l2_resend_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************** Sleep_Req **********************************
  * Request for TROPIC01 to go to Sleep Mode.
@@ -144,7 +144,7 @@ typedef struct {
     # define TS_L2_SLEEP_REQ_SLEEP_KIND_SLEEP_MODE 5 // Sleep Mode
 } __attribute__((__packed__)) ts_l2_sleep_req_input_t;
 
-ts_l2_result_t ts_l2_sleep_req(ts_l2_sleep_req_output_t *output, ts_l2_sleep_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_sleep_req(ts_l2_sleep_req_output_t *output, ts_l2_sleep_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************* Startup_Req *********************************
  * Request for TROPIC01 to reset.
@@ -161,7 +161,7 @@ typedef struct {
     # define TS_L2_STARTUP_REQ_STARTUP_ID_MAINTENANCE_REBOOT 3 // Restart, then initialize. Stay in Start-up mode and do not load the mutable FW from R-Memory.
 } __attribute__((__packed__)) ts_l2_startup_req_input_t;
 
-ts_l2_result_t ts_l2_startup_req(ts_l2_startup_req_output_t *output, ts_l2_startup_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_startup_req(ts_l2_startup_req_output_t *output, ts_l2_startup_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************* Get_Log_Req *********************************
  * Get debug log message (for internal development purpose only).
@@ -180,6 +180,6 @@ typedef struct {
 
 typedef void ts_l2_get_log_req_input_t;
 
-ts_l2_result_t ts_l2_get_log_req(ts_l2_get_log_req_output_t *output, ts_l2_get_log_req_input_t *input, ts_l2_len_t input_len);
+ts_l2_result_t ts_l2_get_log_req(ts_l2_get_log_req_output_t *output, ts_l2_get_log_req_input_t *input, ts_l2_len_t input_len) TS_CHECK_RETVAL;
 
 #endif // !TROPIC01_L2_API_H
