@@ -125,13 +125,21 @@ static void _ui_rx_callback(msg_t *msg)
 
 #define CMD_EXECUTE(name) \
     do {                  \
+        _Static_assert(TS_L2_MAX_LEN_DATA >= sizeof(name##_output_t), "response.data too small"); \
         ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len); \
         if (ts_result < TS_RESULT_OK) { \
             goto err;                   \
         }                               \
     } while (0);
 
-    msg_t response;
+    // static on purpose: on the stack this buffer sits directly below our own saved ra, so a
+    // handler overrun would be an adjacent return-address overwrite (no -fstack-protector, no
+    // stack guard - see the TODO in linker_script_ram.ld). In .bss the nearest live frame is
+    // the whole rest of .bss plus the unused DRAM gap away. cmd_l3 keeps its _result_buffer
+    // static for the same reason. Not reentrant-safe, which is fine - the only caller is
+    // ui_task() in the main loop. NOTE: this does not prevent an overrun, it only keeps it
+    // away from the return path; the bounds in the handlers are what prevent it.
+    static msg_t response;
     ts_l2_result_t ts_result = TS_RESULT_FAILED; // command processing internal result
 
     if (msg->hdr != TS_L2_GET_LOG_REQ)
@@ -201,6 +209,10 @@ static void _ui_rx_callback(msg_t *msg)
         ui_response(&response);
         return;
     }
+    // ts_result is the payload length claimed by the handler. Above the limit the handler is
+    // broken: it either overflowed response.data, or claims bytes it never wrote (which would
+    // ship buffer content to the host). The (u8) cast below turns both into a plausible length.
+    OS_ASSERT(ts_result <= TS_L2_MAX_LEN_DATA);
     response.len = (u8)ts_result;
     ui_response(&response);
     return;
@@ -319,7 +331,7 @@ void os_alarm(void)
         msg_t response;
         msg_clear(&response);
         response.hdr = TS_L2_RESP_GEN_ERR;
-        response.len = (u8)debug_fetch(response.data, TS_L2_MAX_LEN_DATA);
+        response.len = (u8)debug_fetch(response.data, sizeof(response.data));
         ui_response(&response);
     }
 #endif // TS_LOG_SPI

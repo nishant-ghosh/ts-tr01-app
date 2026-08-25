@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `_ui_rx_callback()`: change return value type to `void` following the `ui_callback_t` change in the SDK - every exit path already answers the host with an L2 result code, so the return value carried no information the caller could act on.
 
 ### Fixed
+- `_send_response()`: assert the L3 chunk length before `ui_response_async()`. `_tx_len` is already advanced, so a frame `msg_tx_send()` rejects leaves the cursor past a chunk the `RESEND_REQ` buffers never recorded.
 - The Secure Clock frequency monitor could raise a false alarm while the system oscillator is stopped for sleep and while it ramps back up. Its alarm channel is now masked before going to sleep, and the monitor is cleared before the channel is enabled again. Applied to both `main_soft_sleep()` and `main_sleep()`. Needs a new `sec_cntr_get_active_sensors()` from the SDK.
 - Make the member `alarm_detected` of `main_state_t` `volatile`, as it is set in ISRs.
 - `os_alarm()`: use `ARCH_READ_RETURN_ADDRESS` macro instead of plain `asm` to read the `ra` register.
@@ -24,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cmd_l3_init()`: add `ts_bool` return value and propagate return value of `tls_init()`.
 - `main()`: go to alarm if `cmd_l3_init()` fails.
 - `cmd_l3_task()`: if `secchnl_encrypt()` fails, go to alarm.
+- `_ui_rx_callback()`: check the handler's claimed L2 response length against `TS_L2_MAX_LEN_DATA` before the `(u8)` cast, which turned both an overflow of `response.data` and an over-claimed length into a plausible one.
+- `CMD_EXECUTE()`: `_Static_assert` that the L2 output struct fits into `response.data`, as `CMD_L3_EXECUTE()` already does for `_result_buffer`.
+- `ts_l2_get_log_req()` and `os_alarm()`: bound `debug_fetch()` by `sizeof()` of the destination instead of `TS_L2_MAX_LEN_DATA`.
+- `ts_l2_get_info_req()`: the two `output->object` size checks are `_Static_assert` instead of `OS_ASSERT`, as both compare compile-time constants.
+- `_ui_rx_callback()`: `response` is `static`, so a handler overrun cannot reach this function's own saved `ra`. Does not prevent an overrun, only keeps it off the return path.
 
 ## [2.1.0] - 2026-07-21
 
