@@ -29,11 +29,11 @@ void cmd_l3_reset(void);
  *
  * @returns TS_TRUE if processed correctly.
  */
-ts_l2_result_t cmd_l3_rx(u8 *data, size_t len);
+ts_l2_result_t cmd_l3_rx(u8 *data, size_t len) TS_CHECK_RETVAL;
 
-ts_bool cmd_l3_idle(void);
+ts_bool cmd_l3_idle(void) TS_CHECK_RETVAL;
 
-ts_bool cmd_l3_rx_done(void);
+ts_bool cmd_l3_rx_done(void) TS_CHECK_RETVAL;
 
 void cmd_l3_task(void);
 
