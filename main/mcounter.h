@@ -45,10 +45,8 @@ typedef enum {
 /**
  * @brief Main init function for all counters.
  * To be called once during boot.
- *
- * @returns TS_FALSE if some error detected
  */
-ts_bool mcounter_main_init(void) TS_CHECK_RETVAL;
+void mcounter_main_init(void);
 
 /**
  * @brief Counter init to specified value.

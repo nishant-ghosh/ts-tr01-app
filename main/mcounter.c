@@ -259,7 +259,7 @@ static ts_bool _overwrite_cnt(u32 addr, mcounter_t *c)
     return TS_TRUE;
 }
 
-ts_bool mcounter_main_init(void)
+void mcounter_main_init(void)
 {
     mcounter_t c;
 
@@ -305,7 +305,6 @@ ts_bool mcounter_main_init(void)
         // zero value is also valid
         LOG_DEBUG("enabled %d", id);
     }
-    return TS_TRUE;
 }
 
 mcounter_result_e mcounter_init(mcounter_id_t id, u32 value)
