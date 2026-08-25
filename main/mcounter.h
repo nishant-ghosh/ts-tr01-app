@@ -48,7 +48,7 @@ typedef enum {
  *
  * @returns TS_FALSE if some error detected
  */
-ts_bool mcounter_main_init(void);
+ts_bool mcounter_main_init(void) TS_CHECK_RETVAL;
 
 /**
  * @brief Counter init to specified value.
@@ -58,7 +58,7 @@ ts_bool mcounter_main_init(void);
  * @param[in] value The 32 bit value.
  * @returns mcounter_result_e code.
  */
-mcounter_result_e mcounter_init(mcounter_id_t id, u32 value);
+mcounter_result_e mcounter_init(mcounter_id_t id, u32 value) TS_CHECK_RETVAL;
 
 /**
  * @brief Update selected counter value.
@@ -67,7 +67,7 @@ mcounter_result_e mcounter_init(mcounter_id_t id, u32 value);
  * @param[in] id Counter id (0..15)
  * @returns mcounter_result_e code.
  */
-mcounter_result_e mcounter_update(mcounter_id_t id);
+mcounter_result_e mcounter_update(mcounter_id_t id) TS_CHECK_RETVAL;
 
 /**
  * @brief Retrieve the value of a specified counter.
@@ -84,7 +84,7 @@ mcounter_result_e mcounter_update(mcounter_id_t id);
  * @note This function writes the counter value in little-endian format unless
  *       otherwise specified in the implementation.
  */
-mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id);
+mcounter_result_e mcounter_get(u8 *dest, mcounter_id_t id) TS_CHECK_RETVAL;
 
 #endif // ! MCOUNTER_H
 
