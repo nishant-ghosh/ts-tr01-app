@@ -94,6 +94,100 @@ analyzer:
     # being forced to strictly mathematically pack every single struct.
     - --checker-config=clangsa:optin.performance.Padding:AllowedPad=4
 
+    # ------------------------------------------------------------------
+    # Ignored return values
+    #
+    # `bugprone-unused-return-value` is the load-bearing checker here. Two
+    # neighbours already cover adjacent ground, and both are on via the
+    # wildcards in the clang-tidy Checks string below -- they need no entry
+    # of their own:
+    #
+    #   clang-diagnostic-unused-result (via `clang-diagnostic-*`) fires only
+    #   on functions carrying `TS_CHECK_RETVAL`, and the build compiles with
+    #   `-Wall -Wextra -Werror`, so those already fail the build before
+    #   CodeChecker ever runs. Nothing new to find.
+    #
+    #   cert-err33-c (via `cert-*`) is the same machinery with a fixed list
+    #   of hosted C standard library functions. This is freestanding
+    #   firmware and calls almost none of them.
+    #
+    # The gap neither of them sees -- and the reason for the config below --
+    # is a non-void function whose declaration was never annotated with
+    # `TS_CHECK_RETVAL`, called as a bare statement. Off the shelf the check
+    # cannot see it either: it only inspects functions listed in its
+    # `CheckedFunctions` option, whose default is C++/STL-oriented and
+    # matches nothing in this codebase.
+    #
+    # The option takes a list of regexes, so it is set to "every function
+    # there is", deliberately: any non-void function whose result is
+    # dropped is a finding, whether or not anyone remembered to annotate
+    # its declaration. There is no name list to keep in sync and no
+    # dependence on the naming convention.
+    #
+    # The regex is that broad rule minus three names:
+    #
+    #   any name, EXCEPT `memcpy`, `memset` or `memmove`
+    #
+    # Those three return their destination pointer, which no caller has
+    # ever wanted; flagging all 19 call sites in `main/` would be noise.
+    #
+    # "Non-void" is not expressed here and does not need to be: the checker
+    # has `unless(returns(voidType()))` built into its own matcher, so it
+    # never fires on a void function whatever this option says.
+    #
+    # The shape is ugly for one reason: the checker has no exclusion
+    # option, and POSIX ERE (what llvm::Regex speaks) has no negative
+    # lookahead, so there is no `^(?!memcpy|memset|memmove)`. Excluding a
+    # literal name has to be spelled out as a case analysis -- one branch
+    # per character position where a name can first diverge from an
+    # excluded one, plus a branch for names that stop short of one, plus a
+    # branch for names that extend one:
+    #
+    #   [^m:].*       first character is not `m`. The `:` is excluded so
+    #                 the optional `::` qualifier above cannot be
+    #                 sidestepped by matching the leading colon here --
+    #                 without it, `::memcpy` slips straight through
+    #   m[^e].*       `m` then not `e`
+    #   me[^m].*      `me` then not `m`
+    #   mem[^cms].*   `mem` then none of memcpy / memset / memmove
+    #   memc[^p].*    ...and so on, per name, to the end of each
+    #   m | me | ...  a name that stops short of a full excluded name
+    #   memcpy.+ ...  a name that starts with one but continues
+    #
+    # It is mechanical, not clever -- derived from the list
+    # {memcpy, memset, memmove}. To add or drop a name, regenerate the
+    # whole pattern rather than hand-patching a branch.
+    #
+    # Verified against the full app + SDK inventory: all 214 non-void
+    # functions match, and exactly those three do not. `memclear32()` and
+    # `memerase_safe()` are still matched (both void, so nothing is ever
+    # reported for them, but they are no longer collateral damage of a
+    # blanket `mem*` carve-out).
+    #
+    # If this ever over-matches, it over-matches loudly (a finding you can
+    # see and silence), which is the failure direction we want.
+    #
+    # The checker is already enabled by `bugprone-*` in the Checks string;
+    # the explicit --enable below is kept because a silently inert checker
+    # is precisely the failure this whole block exists to avoid.
+    #
+    # None of these fire on void-returning functions, so the many
+    # `session_close()` / `secchnl_done()`-style bare calls stay silent.
+    #
+    # To discard a result on purpose, use the existing `TS_IGNORE_RESULT()`
+    # macro (sdk `common/type.h`), already the house idiom for the
+    # `TS_CHECK_RETVAL` functions. It assigns the result to a discarded
+    # variable, so the call no longer looks unused -- no `NOLINT` comment
+    # and no clang-tidy version floor.
+    #
+    # NOTE: `CheckedFunctions` is matched as an unanchored regex against the
+    # function's qualified name, which requires clang-tidy >= 17. On older
+    # clang-tidy the entries are compared literally, match nothing, and this
+    # degrades to the two neighbours above rather than failing.
+    # ------------------------------------------------------------------
+    - --enable=bugprone-unused-return-value
+    - --checker-config=clang-tidy:bugprone-unused-return-value:CheckedFunctions=^(::)?([^m:].*|m[^e].*|m|me[^m].*|me|mem[^cms].*|mem|memc[^p].*|memc|memcp[^y].*|memcp|memm[^o].*|memm|memmo[^v].*|memmo|memmov[^e].*|memmov|mems[^e].*|mems|memse[^t].*|memse|memcpy.+|memset.+|memmove.+)$
+
     # cppcheck
     - --enable=cppcheck-unusedFunction
     - --enable=cppcheck-redundantCondition
@@ -101,6 +195,8 @@ analyzer:
     - --enable=cppcheck-bufferAccessOutOfBounds
     - --enable=cppcheck-nullPointer
     - --enable=cppcheck-invalidPointerCast
+    # Return value of a function known to have no side effects is discarded.
+    - --enable=cppcheck-ignoredReturnValue
 
     - --ctu-all
     - --output=.codechecker/reports
