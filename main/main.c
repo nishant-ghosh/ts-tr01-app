@@ -457,7 +457,18 @@ int main(void)
                 }
             #endif // DEEP_SLEEP_ENABLE
 
-                if (_state.sleep_rq == TS_TRUE)
+                if (spi_idle() != TS_TRUE)
+                {   // A host transfer is in progress, so soc_ctrl_sleep_enter() would refuse to
+                    // stop the oscillator anyway. Bail out before the sleep prologue, so we dont
+                    // suspend OTP and reset the frequency monitor only to undo it on the same
+                    // pass. os_sleep() keeps the clocks and the SPI ISR running, and the system
+                    // timer bounds the wait. A pending sleep_rq is kept for a later pass.
+                    // NOTE: this is only an optimization. The guard which prevents stopping the
+                    //       oscillator with a deferred STATUS[NREQN] clear pending is in
+                    //       soc_ctrl_sleep_enter() - do not remove that one. (ETR01FW-265)
+                    os_sleep();
+                }
+                else if (_state.sleep_rq == TS_TRUE)
                 {
                     sleep_normal();
                     _state.sleep_rq = TS_FALSE;

@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `_ui_rx_callback()`: `response` is `static`, so a handler overrun cannot reach this function's own saved `ra`. Does not prevent an overrun, only keeps it off the return path.
 - `session_close()`: a failed MBIST erase of the sensitive data is logged now instead of being ignored (`os_alarm()` cannot be called from there, because it calls `session_close()` itself).
 - Fix CHIP_STATUS initialization sequence by moving `spi_set_chip_status(TS_CHIP_ST_IDLE)` to the beginning of `main()`.
+- Via SDK: `soc_ctrl_sleep_enter()` refuses to stop the oscillator while a SPI transfer is in progress; without it the CHIP_STATUS reordering above could leave the chip with a stopped oscillator that no further request can restart.
+- Main loop in `main()`: skip the sleep prologue and use `os_sleep()` while a host SPI transfer is in progress, instead of suspending OTP and resetting the frequency monitor only to undo it when `soc_ctrl_sleep_enter()` declines to sleep.
 
 ## [2.1.0] - 2026-07-21
 
