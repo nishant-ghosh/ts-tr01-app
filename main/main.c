@@ -380,6 +380,10 @@ int main(void)
     // NOTE: we init static variables here, because our crt.s does not use init table
     //       the reason is memory usege optimization
     
+    // Clear CHIP_STATUS[START] previously set by bootloader.
+    // spi_ll_init() is not needed, as it was called by bootloader.
+    spi_set_chip_status(TS_CHIP_ST_IDLE);
+
     os_init();
 
     if (shm_ok() != TS_TRUE)
@@ -393,8 +397,6 @@ int main(void)
 
     _sec_cntr_configure_workaround();
     sec_cntr_init_app();
-
-    ui_init(&_ui_rx_callback);
 
     LOG_DEBUG("start, v: %x", shm_read(SHM_CPU_FW_VERSION));
 
@@ -423,7 +425,7 @@ int main(void)
     OS_ASSERT(cmd_l3_init() == TS_TRUE);
     // NOTE: we dont init PUF which was initialized by bootloader
 
-    spi_set_chip_status(TS_CHIP_ST_IDLE);
+    ui_init(&_ui_rx_callback); // This also makes the chip ready.
 
     while (1)
     {   // main application loop

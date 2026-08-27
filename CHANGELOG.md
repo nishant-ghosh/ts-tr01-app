@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ts_l2_get_info_req()`: the two `output->object` size checks are `_Static_assert` instead of `OS_ASSERT`, as both compare compile-time constants.
 - `_ui_rx_callback()`: `response` is `static`, so a handler overrun cannot reach this function's own saved `ra`. Does not prevent an overrun, only keeps it off the return path.
 - `session_close()`: a failed MBIST erase of the sensitive data is logged now instead of being ignored (`os_alarm()` cannot be called from there, because it calls `session_close()` itself).
+- Fix CHIP_STATUS initialization sequence by moving `spi_set_chip_status(TS_CHIP_ST_IDLE)` to the beginning of `main()`.
 
 ## [2.1.0] - 2026-07-21
 
