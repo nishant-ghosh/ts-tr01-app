@@ -23,6 +23,14 @@ void session_suspend(void);
 
 void session_close(void);
 
+/**
+ * @brief Resets secure channel related blocks via SoC Controller UTRESET register
+ * and erases memories using MBIST.
+ * @note It is recommended to call this function as part of alarm cleanup. In other
+ * scenarios, the reset blocks have to be re-initialized.
+ */
+void session_erase(void);
+
 ts_bool session_ready(void) TS_CHECK_RETVAL;
 
 /**

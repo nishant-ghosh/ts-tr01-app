@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Upon entering alarm, reset secure channel related blocks via SoC Controller UTRESET register and erase memories using MBIST.
+
 ### Changed
 - Move the sleep modes out of `main.c` into `main/sleep.c` (`sleep_normal()`, `sleep_soft()`, `sleep_deep()`) and cover them with unit tests, including the frequency monitor masking.
 - Add `memerase_safe` to suitable places in code to remove sensitive values

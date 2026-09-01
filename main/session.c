@@ -20,6 +20,8 @@
 #include "cmd_l3.h"
 #include "secchnl.h"
 #include "mbist.h"
+#include "util.h"
+#include "soc_ctrl.h"
 
 #include "log.h"
 LOG_DEF("CPB");
@@ -165,6 +167,52 @@ void session_close(void)
     {
         LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
     }
+}
+
+void session_erase(void)
+{
+    // CPB descriptors and mailboxes cleared with MBIST below.
+
+    // session_close() calls scb_nonce_clear(), but SCB reset should also clear nonce.
+    // That is why we don't clear nonce here.
+    // TODO: memerase_safe on secchnl.c:_ctx?
+
+    // TODO: call cmd_l3_reset()? seems like it's not needed in alarm
+
+    // clear all sensitive data using MBIST
+    // NOTE: os_alarm() cant be called here, because it calls session_erase() itself
+    // CPU DRAM cannot be cleared - SHM contents would be lost
+    if (mbist_erase(
+            MBIST_CHN_SPECT_DRAM_IN |
+            MBIST_CHN_SPECT_DRAM_OUT |
+            MBIST_CHN_SPECT_RF_0 |
+            MBIST_CHN_SPECT_RF_1 |
+            MBIST_CHN_CPB_DESC_MEM |
+            MBIST_CHN_CPB_CMD_BUF |
+            MBIST_CHN_CPB_RES_BUF |
+            MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+    {
+        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+    }
+
+    // Reset peripherals using UTRESET register in SOC Controller.
+    soc_ctrl_reset(
+        SOC_CTRL_UTRESET_MBISTRST_MASK |
+        SOC_CTRL_UTRESET_MADRST_MASK |
+        SOC_CTRL_UTRESET_SPECTRST_MASK |
+        SOC_CTRL_UTRESET_FSSRST_MASK |
+        SOC_CTRL_UTRESET_SECCNTRRST_MASK |
+        SOC_CTRL_UTRESET_OTPRST_MASK |
+        SOC_CTRL_UTRESET_KDBRST_MASK |
+        SOC_CTRL_UTRESET_EDBRST_MASK |
+        SOC_CTRL_UTRESET_SCBRST_MASK |
+        SOC_CTRL_UTRESET_CPBRST_MASK |
+        // SOC_CTRL_UTRESET_SHLDRST_MASK | 
+        SOC_CTRL_UTRESET_PUFRST_MASK
+        // SOC_CTRL_UTRESET_TRNG1RST_MASK |
+        // SOC_CTRL_UTRESET_TRNG2RST_MASK |
+        // SOC_CTRL_UTRESET_SCSRST_MASK |
+    );
 }
 
 ts_bool session_ready(void)
