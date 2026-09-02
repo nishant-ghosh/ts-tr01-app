@@ -25,6 +25,14 @@ ts_bool cmd_l3_init(void) TS_CHECK_RETVAL;
 void cmd_l3_reset(void);
 
 /**
+ * @brief Erase the L3 result buffer, holding the
+ * plaintext result of the L3 command being executed.
+ * 
+ * @note The erasure is done using memerase_safe().
+ */
+void cmd_l3_erase(void);
+
+/**
  * @brief Receive part of L3 message.
  *
  * @returns TS_TRUE if processed correctly.
