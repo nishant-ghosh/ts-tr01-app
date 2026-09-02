@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Upon entering alarm, reset secure channel related blocks via SoC Controller UTRESET register and erase memories using MBIST.
+- `session_erase()`: clears relevant global sensitive data, resets secure channel related blocks via SoC Controller UTRESET register and erases memories using MBIST.
 - `cmd_l3_erase()` function for erasing the L3 result buffer.
 - `secchnl_erase()` function for erasing the secure channel context.
 
