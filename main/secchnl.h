@@ -145,6 +145,16 @@ size_t  secchnl_result_len(void) TS_CHECK_RETVAL;
 ts_bool secchnl_access_ok(void) TS_CHECK_RETVAL;
 
 /**
+ * @brief Erase the secure channel context.
+ *
+ * Destroys the whole `secchnl_context_t`, which holds the decrypted L3 command and
+ * result, the current TAG, the ephemeral public key and the handshake hash.
+ *
+ * @note The erasure is done using memerase_safe().
+ */
+void secchnl_erase(void);
+
+/**
  * @brief Reset the secure channel state.
  */
 void secchnl_reset(void);

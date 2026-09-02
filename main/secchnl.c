@@ -228,6 +228,11 @@ ts_bool secchnl_access_ok(void)
     return TS_TRUE;
 }
 
+void secchnl_erase(void)
+{
+    memerase_safe(&_ctx, sizeof(_ctx));
+}
+
 void secchnl_reset(void)
 {
     // memzero_safe(), not memerase_safe() - the point here is to put the context
