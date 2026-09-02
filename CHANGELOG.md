@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refactor the globals state into `main_state_t` to match bootloader
 - Harden the `main_state_t.alarm_detected` flag to use `ts_rd_bool`
 - `_ui_rx_callback()`: change return value type to `void` following the `ui_callback_t` change in the SDK - every exit path already answers the host with an L2 result code, so the return value carried no information the caller could act on.
+- `os_alarm()`: call `session_erase()` instead of `session_close()` and erase the stack of the interrupted code before halting.
 
 ### Fixed
 - `_send_response()`: assert the L3 chunk length before `ui_response_async()`. `_tx_len` is already advanced, so a frame `msg_tx_send()` rejects leaves the cursor past a chunk the `RESEND_REQ` buffers never recorded.
