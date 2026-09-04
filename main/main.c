@@ -380,6 +380,10 @@ int main(void)
     // NOTE: we init static variables here, because our crt.s does not use init table
     //       the reason is memory usege optimization
     
+    // Clear CHIP_STATUS[START] previously set by bootloader.
+    // spi_ll_init() is not needed, as it was called by bootloader.
+    spi_set_chip_status(TS_CHIP_ST_IDLE);
+
     os_init();
 
     if (shm_ok() != TS_TRUE)
@@ -393,8 +397,6 @@ int main(void)
 
     _sec_cntr_configure_workaround();
     sec_cntr_init_app();
-
-    ui_init(&_ui_rx_callback);
 
     LOG_DEBUG("start, v: %x", shm_read(SHM_CPU_FW_VERSION));
 
@@ -423,7 +425,7 @@ int main(void)
     OS_ASSERT(cmd_l3_init() == TS_TRUE);
     // NOTE: we dont init PUF which was initialized by bootloader
 
-    spi_set_chip_status(TS_CHIP_ST_IDLE);
+    ui_init(&_ui_rx_callback); // This also makes the chip ready.
 
     while (1)
     {   // main application loop
@@ -455,7 +457,18 @@ int main(void)
                 }
             #endif // DEEP_SLEEP_ENABLE
 
-                if (_state.sleep_rq == TS_TRUE)
+                if (spi_idle() != TS_TRUE)
+                {   // A host transfer is in progress, so soc_ctrl_sleep_enter() would refuse to
+                    // stop the oscillator anyway. Bail out before the sleep prologue, so we dont
+                    // suspend OTP and reset the frequency monitor only to undo it on the same
+                    // pass. os_sleep() keeps the clocks and the SPI ISR running, and the system
+                    // timer bounds the wait. A pending sleep_rq is kept for a later pass.
+                    // NOTE: this is only an optimization. The guard which prevents stopping the
+                    //       oscillator with a deferred STATUS[NREQN] clear pending is in
+                    //       soc_ctrl_sleep_enter() - do not remove that one. (ETR01FW-265)
+                    os_sleep();
+                }
+                else if (_state.sleep_rq == TS_TRUE)
                 {
                     sleep_normal();
                     _state.sleep_rq = TS_FALSE;
