@@ -160,7 +160,6 @@ void session_close(void)
     session_suspend();
 
     // clear all sensitive data using MBIST
-    // NOTE: os_alarm() cant be called here, because it calls session_close() itself
     if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
                     MBIST_CHN_SPECT_RF_0 |
                     MBIST_CHN_SPECT_RF_1 |
