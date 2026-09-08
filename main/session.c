@@ -154,7 +154,6 @@ void session_close(void)
 {
     _session_ready = TS_FALSE;
 
-    cpb_clear_descriptors();
     secchnl_reset();
     cmd_l3_reset();
     macandd_reset();
@@ -162,9 +161,14 @@ void session_close(void)
 
     // clear all sensitive data using MBIST
     // NOTE: os_alarm() cant be called here, because it calls session_close() itself
-    if (mbist_erase(MBIST_CHN_SPECT_DRAM_IN | MBIST_CHN_SPECT_DRAM_OUT |
-                    MBIST_CHN_SPECT_RF_0 | MBIST_CHN_SPECT_RF_1 | MBIST_CHN_CPB_CMD_BUF |
-                    MBIST_CHN_CPB_RES_BUF | MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+    if (mbist_erase(MBIST_CHN_SPECT_DRAM_IN |
+                    MBIST_CHN_SPECT_DRAM_OUT |
+                    MBIST_CHN_SPECT_RF_0 |
+                    MBIST_CHN_SPECT_RF_1 |
+                    MBIST_CHN_CPB_DESC_MEM |
+                    MBIST_CHN_CPB_CMD_BUF |
+                    MBIST_CHN_CPB_RES_BUF |
+                    MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
     {
         LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
     }
