@@ -137,7 +137,6 @@ void test_soft_sleep_restores_the_freq_monitor_even_if_sleep_is_skipped(void)
 
 static void expect_normal_suspend(void)
 {
-    session_close_Expect();
     ptrng_suspend_Expect(PTRNG0);
     session_suspend_Expect();
     otp_suspend_Expect();

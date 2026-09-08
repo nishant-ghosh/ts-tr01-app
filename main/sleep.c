@@ -72,8 +72,6 @@ void sleep_normal(void)
 {
     LOG_DEBUG("enter sleep");
 
-    session_close();
-
     // suspend all modules which may not be already suspended
     ptrng_suspend(PTRNG0);
     session_suspend();
