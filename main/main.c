@@ -343,6 +343,9 @@ void main_deep_sleep_rq(void)
  * @warning Must be the last thing os_alarm() does: the erase covers the frame of
  *          os_alarm() itself from @p from up, so neither os_alarm() nor an
  *          interrupted ISR can return afterwards.
+ * @note The CPU registers are erased at the very end, in the halt loop - neither
+ *       erase-on-return nor the stack erase covers those.
+ *
  * @warning 'noinline' is required, not cosmetic. It keeps this function in a frame of
  *          its own below @p from, together with everything the erase needs - LTO
  *          inlines memerase_safe() in here, which spills its working value to that
@@ -353,10 +356,34 @@ __attribute__((noreturn, noinline)) static void _stack_erase_and_halt(uintptr_t 
 {
     memerase_safe((void *)from, (size_t)((uintptr_t)__stack_top - from));
 
-    // ARCH_SECURE_LOOP() hides the endless loop from the compiler on purpose, so the
-    // 'noreturn' promise has to be restated here - otherwise GCC reports the function
-    // as returning. Only a fault skipping all the redundant jumps can get here.
-    ARCH_SECURE_LOOP(os_sleep());
+    // Erase what is left of the interrupted code in the registers and halt. Registers
+    // are covered by neither erase-on-return nor the stack erase above: the callee-saved
+    // ones survive for as long as nothing happens to overwrite them.
+    //
+    // The clear sits inside the loop, so anything an interrupt handler or the compiler
+    // puts back into a register is erased again on the next pass, and the only code
+    // following it is the loop itself, which needs no register value.
+    //
+    // NOTE: no clobber list on purpose - declaring the registers as clobbered makes the
+    //       compiler save them to the stack before the block runs, which copies out the
+    //       very values being erased into memory the alarm path does not erase.
+    // NOTE: x0 is hardwired to zero, so there is nothing to clear and it is the source of
+    //       the zeros. x2 (sp) is KEPT, so an interrupt still has a stack - the SPI TX
+    //       interrupt is what sends the alarm response. x3 (gp) and x4 (tp) are cleared
+    //       as well, this FW never sets them up (see crt.s) and generates no gp-relative
+    //       accesses.
+    // NOTE: ARCH_SECURE_LOOP() hides the endless loop from the compiler, so the
+    //       'noreturn' promise has to be restated below.
+    ARCH_SECURE_LOOP(
+        __asm__ volatile (
+            "mv x1, x0 \n mv x3, x0 \n mv x4, x0 \n mv x5, x0 \n mv x6, x0 \n"
+            "mv x7, x0 \n mv x8, x0 \n mv x9, x0 \n mv x10, x0 \n mv x11, x0 \n"
+            "mv x12, x0 \n mv x13, x0 \n mv x14, x0 \n mv x15, x0 \n mv x16, x0 \n"
+            "mv x17, x0 \n mv x18, x0 \n mv x19, x0 \n mv x20, x0 \n mv x21, x0 \n"
+            "mv x22, x0 \n mv x23, x0 \n mv x24, x0 \n mv x25, x0 \n mv x26, x0 \n"
+            "mv x27, x0 \n mv x28, x0 \n mv x29, x0 \n mv x30, x0 \n mv x31, x0 \n"
+            : : : "memory");
+        os_sleep());
     __builtin_unreachable();
 }
 
