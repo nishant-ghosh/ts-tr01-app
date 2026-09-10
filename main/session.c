@@ -18,11 +18,14 @@
 #include "scb.h"
 #include "spect.h"
 #include "cmd_l3.h"
+#include "flash.h"
 #include "secchnl.h"
 #include "mbist.h"
+#include "util.h"
+#include "soc_ctrl.h"
 
 #include "log.h"
-LOG_DEF("CPB");
+LOG_DEF("SESS");
 
 #define _SESSION_ERR_MBIST_ERASE 1
 
@@ -165,6 +168,51 @@ void session_close(void)
     {
         LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
     }
+}
+
+void session_erase(void)
+{
+    _session_ready = TS_FALSE;
+
+    // Erase the plaintext buffers in CPU DRAM (MBIST clear is too aggresive).
+    // Each buffer is erased by the code owning it once the operation
+    // ends, so what is covered here is an alarm entered in the middle of one.
+    // NOTE: cmd_l3_reset() is not called - it only resets the L3 receiving state, which
+    // nothing acts on any more once the alarm loop is entered.
+    secchnl_erase();
+    cmd_l3_erase();
+    flash_clear_sector_cache();
+
+    // clear all sensitive data using MBIST
+    // NOTE: can't call os_alarm() here, because it calls session_erase()
+    if (mbist_erase(
+            MBIST_CHN_SPECT_DRAM_IN |
+            MBIST_CHN_SPECT_DRAM_OUT |
+            MBIST_CHN_SPECT_RF_0 |
+            MBIST_CHN_SPECT_RF_1 |
+            MBIST_CHN_CPB_DESC_MEM |
+            MBIST_CHN_CPB_CMD_BUF |
+            MBIST_CHN_CPB_RES_BUF |
+            MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+    {
+        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+    }
+
+    // Reset peripherals using UTRESET register in SOC Controller.
+    soc_ctrl_reset(
+        SOC_CTRL_UTRESET_MBISTRST_MASK |
+        SOC_CTRL_UTRESET_MADRST_MASK |
+        SOC_CTRL_UTRESET_SPECTRST_MASK |
+        SOC_CTRL_UTRESET_FSSRST_MASK |
+        SOC_CTRL_UTRESET_OTPRST_MASK |
+        SOC_CTRL_UTRESET_KDBRST_MASK |
+        SOC_CTRL_UTRESET_EDBRST_MASK |
+        SOC_CTRL_UTRESET_SCBRST_MASK |
+        SOC_CTRL_UTRESET_CPBRST_MASK |
+        SOC_CTRL_UTRESET_PUFRST_MASK |
+        SOC_CTRL_UTRESET_TRNG1RST_MASK |
+        SOC_CTRL_UTRESET_TRNG2RST_MASK
+    );
 }
 
 ts_bool session_ready(void)

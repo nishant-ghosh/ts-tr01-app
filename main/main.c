@@ -36,6 +36,8 @@
 #include "edb.h"
 #include "kdb_config.h"
 #include "session.h"
+#include "util.h"
+#include "arch.h"
 
 LOG_DEF("MAIN");
 
@@ -65,6 +67,9 @@ typedef struct {
 } main_state_t;
 
 static main_state_t _state;
+
+/** @brief Exclusive end of the stack, provided by the linker script. */
+extern u32 __stack_top[];
 
 /**
  * @brief Entropy Distribution Block configuration
@@ -315,7 +320,74 @@ void main_deep_sleep_rq(void)
 }
 #endif // DEEP_SLEEP_ENABLE
 
-void os_alarm(void)
+/**
+ * @brief Erases the stack of the interrupted code and halts the CPU.
+ *
+ * The stack grows downwards, so the frames of the interrupted code sit between
+ * @p from and @c __stack_top. None of them ever resumes, because this function does
+ * not return, and they may still hold plaintext which no other erase covers. The
+ * prime example is the SCB handshake context: an alarm entered from inside
+ * secchnl_handshake() (i.e. from a failed OS_ASSERT or an SCB timeout) skips its
+ * memerase_safe() call and leaves the X25519 shared secret on the stack.
+ *
+ * memerase_safe() cannot fail here: prng_read() reports an unseeded PRNG instead of
+ * asserting, and the erase then falls back to zeros. So an alarm entered before
+ * prng_seed() erases the stack just as well, it only uses a weaker fill pattern.
+ *
+ * @param from Lowest address to erase, the stack pointer of the caller. Taking it
+ *             there - instead of reading 'sp' here - puts the frame of this function,
+ *             the frames of everything it calls and the frames of any interrupt below
+ *             @p from, so the erase cannot touch the stack in use. The SPI TX ISR,
+ *             which is still sending the alarm response, runs there too.
+ *
+ * @warning Must be the last thing os_alarm() does: the erase covers the frame of
+ *          os_alarm() itself from @p from up, so neither os_alarm() nor an
+ *          interrupted ISR can return afterwards.
+ * @note The CPU registers are erased at the very end, in the halt loop - neither
+ *       erase-on-return nor the stack erase covers those.
+ *
+ * @warning 'noinline' is required, not cosmetic. It keeps this function in a frame of
+ *          its own below @p from, together with everything the erase needs - LTO
+ *          inlines memerase_safe() in here, which spills its working value to that
+ *          frame. Inlined into os_alarm(), those spill slots would land inside the
+ *          erased region and the loop would overwrite its own state.
+ */
+__attribute__((noreturn, noinline)) static void _stack_erase_and_halt(uintptr_t from)
+{
+    memerase_safe((void *)from, (size_t)((uintptr_t)__stack_top - from));
+
+    // Erase what is left of the interrupted code in the registers and halt. Registers
+    // are covered by neither erase-on-return nor the stack erase above: the callee-saved
+    // ones survive for as long as nothing happens to overwrite them.
+    //
+    // The clear sits inside the loop, so anything an interrupt handler or the compiler
+    // puts back into a register is erased again on the next pass, and the only code
+    // following it is the loop itself, which needs no register value.
+    //
+    // NOTE: no clobber list on purpose - declaring the registers as clobbered makes the
+    //       compiler save them to the stack before the block runs, which copies out the
+    //       very values being erased into memory the alarm path does not erase.
+    // NOTE: x0 is hardwired to zero, so there is nothing to clear and it is the source of
+    //       the zeros. x2 (sp) is KEPT, so an interrupt still has a stack - the SPI TX
+    //       interrupt is what sends the alarm response. x3 (gp) and x4 (tp) are cleared
+    //       as well, this FW never sets them up (see crt.s) and generates no gp-relative
+    //       accesses.
+    // NOTE: ARCH_SECURE_LOOP() hides the endless loop from the compiler, so the
+    //       'noreturn' promise has to be restated below.
+    ARCH_SECURE_LOOP(
+        __asm__ volatile (
+            "mv x1, x0 \n mv x3, x0 \n mv x4, x0 \n mv x5, x0 \n mv x6, x0 \n"
+            "mv x7, x0 \n mv x8, x0 \n mv x9, x0 \n mv x10, x0 \n mv x11, x0 \n"
+            "mv x12, x0 \n mv x13, x0 \n mv x14, x0 \n mv x15, x0 \n mv x16, x0 \n"
+            "mv x17, x0 \n mv x18, x0 \n mv x19, x0 \n mv x20, x0 \n mv x21, x0 \n"
+            "mv x22, x0 \n mv x23, x0 \n mv x24, x0 \n mv x25, x0 \n mv x26, x0 \n"
+            "mv x27, x0 \n mv x28, x0 \n mv x29, x0 \n mv x30, x0 \n mv x31, x0 \n"
+            : : : "memory");
+        os_sleep());
+    __builtin_unreachable();
+}
+
+__attribute__((noreturn)) void os_alarm(void)
 {   // reimplemented __WEAK dummy function from os.c
     void *return_address = NULL;
     // Move the value of register "ra" (return address) to return_address
@@ -342,13 +414,19 @@ void os_alarm(void)
     // disable SPI receiving to keep debug message data in TX fifo
     spi_rx_disable();
 
-    // close session and erase all sensitive data
-    session_close();
+    // Invalidate the session and erase the sensitive data in the peripherals and in
+    // CPU DRAM.
+    // NOTE: one-way, the peripherals are left reset and uninitialized. The stack is not
+    // erased here - it stays usable until _stack_erase_and_halt() below.
+    session_erase();
 
-    while (1)
-    {
-        os_sleep();
-    }
+    // The erase starts at the stack pointer of this frame, so the frame of
+    // _stack_erase_and_halt() and everything below it stays out of the erased region.
+    uintptr_t sp = 0;
+    ARCH_READ_STACK_POINTER(sp);
+
+    // NOTE: never returns, erases the stack of the interrupted code and halts
+    _stack_erase_and_halt(sp);
 }
 
 void os_alarm_isr(void)

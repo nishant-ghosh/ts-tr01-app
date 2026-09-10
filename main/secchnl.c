@@ -228,9 +228,17 @@ ts_bool secchnl_access_ok(void)
     return TS_TRUE;
 }
 
+void secchnl_erase(void)
+{
+    memerase_safe(&_ctx, sizeof(_ctx));
+}
+
 void secchnl_reset(void)
 {
-    memset(&_ctx, 0, sizeof(_ctx));
+    // memzero_safe(), not memerase_safe() - the point here is to put the context
+    // into the known zero state which secchnl_init() and the code below build on,
+    // not to fill it with the random pattern of an erase.
+    memzero_safe(&_ctx, sizeof(_ctx));
 
     cpb_result_reset();
     scb_nonce_clear();

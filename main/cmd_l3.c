@@ -219,7 +219,7 @@ static TS_CHECK_RETVAL ts_bool cmd_l3_exec(void)
         break;
     }
     // clear possible sensitive data in buffer
-    memerase_safe(_result_buffer, sizeof(_result_buffer));
+    cmd_l3_erase();
 
     if (result == TS_L3_RESULT_INVALID_LENGTH)
     {   // invalid command usage cause session close
@@ -251,6 +251,11 @@ void cmd_l3_reset(void)
     // the result stream (if any) is finished/aborted - clear the UI stream flag
     ui_set_stream_active(TS_FALSE);
     // cpb_result_reset();
+}
+
+void cmd_l3_erase(void)
+{
+    memerase_safe(_result_buffer, sizeof(_result_buffer));
 }
 
 ts_l2_result_t cmd_l3_rx(u8 *data, size_t len)
