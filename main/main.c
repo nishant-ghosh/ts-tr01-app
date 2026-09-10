@@ -389,8 +389,8 @@ __attribute__((noreturn)) void os_alarm(void)
 
     // Invalidate the session and erase the sensitive data in the peripherals and in
     // CPU DRAM.
-    // NOTE: one-way, the peripherals are left held in reset. The stack is not erased
-    // here - it stays usable until _stack_erase_and_halt() below.
+    // NOTE: one-way, the peripherals are left reset and uninitialized. The stack is not
+    // erased here - it stays usable until _stack_erase_and_halt() below.
     session_erase();
 
     // The erase starts at the stack pointer of this frame, so the frame of

@@ -38,9 +38,12 @@ void session_close(void);
  *    memory and mailboxes, and the FSS RAM buffer.
  * 3. The peripherals are reset through the SoC Controller UTRESET register, which
  *    clears their flip-flops - the nonce and key registers of SCB, the MAC-and-Destroy
- *    keys, the PUF, the TRNGs and the rest. Asserting a peripheral reset also gates its
- *    clock off, so the resets are asynchronous inside the blocks and take effect with
- *    the clocks already suspended.
+ *    keys, the PUF, the TRNGs and the rest. The UTRESET bits are self-clearing: a write
+ *    produces a one-cycle reset pulse and the SoC Controller clears the register on the
+ *    following cycle, so no follow-up write is needed and the blocks are not held in
+ *    reset afterwards. The reset is asynchronous inside the blocks, and the SoC Controller
+ *    gates the peripheral clock off while it is asserted, so it takes effect with the clock
+ *    suspended.
  *
  * @note The stack is NOT erased here. It has to stay usable for the rest of the alarm
  * path, so the caller is expected to erase it as its last action (see `os_alarm()`).
@@ -49,9 +52,9 @@ void session_close(void);
  * @note Only `LOG_ERROR_NUM()` is used to report a failed MBIST erase - `os_alarm()`
  * must not be called from here, because it calls this function itself.
  *
- * @warning One-way. The peripherals are left held in reset with their clocks off, so
- * any use after this call needs a full re-initialization. Use session_close() wherever
- * the chip has to keep working.
+ * @warning One-way. The peripherals are left reset and uninitialized, so any use after
+ * this call needs a full re-initialization. Use session_close() wherever the chip has to
+ * keep working.
  */
 void session_erase(void);
 
