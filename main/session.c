@@ -25,7 +25,7 @@
 #include "soc_ctrl.h"
 
 #include "log.h"
-LOG_DEF("CPB");
+LOG_DEF("SESS");
 
 #define _SESSION_ERR_MBIST_ERASE 1
 
