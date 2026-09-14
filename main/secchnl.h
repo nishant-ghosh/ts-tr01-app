@@ -156,6 +156,16 @@ void secchnl_erase(void);
 
 /**
  * @brief Reset the secure channel state.
+ *
+ * Destroys the context and puts its control fields into the known state, and resets
+ * the CPB result and the SCB NONCE going with it.
+ *
+ * @note The context is destroyed using memerase_safe(), the control fields are then
+ * restored explicitly.
+ * @note Wakes the CPB and the SCB before resetting them, so it can be called on a
+ * suspended session, and suspends both again before returning.
+ * @note Use secchnl_erase() instead where the context only needs to be destroyed and
+ * no further request is going to be served.
  */
 void secchnl_reset(void);
 
