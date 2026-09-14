@@ -242,9 +242,13 @@ void secchnl_reset(void)
     _ctx.command    = 0; // no command, the generated L3 IDs start at 0x01
     _ctx.error_code = TS_L2_RESP_GEN_ERR;
 
+    cpb_wakeup();
     cpb_result_reset();
-    scb_nonce_clear();
     cpb_suspend();
+
+    scb_wakeup();
+    scb_nonce_clear();
+    scb_suspend();
 }
 
 void secchnl_done(void)

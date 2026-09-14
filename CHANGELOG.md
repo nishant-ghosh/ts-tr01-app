@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Main loop in `main()`: skip the sleep prologue and use `os_sleep()` while a host SPI transfer is in progress, instead of suspending OTP and resetting the frequency monitor only to undo it when `soc_ctrl_sleep_enter()` declines to sleep.
 - `sleep_normal()`: remove redundant `session_close()` call.
 - `secchnl_reset()`: erase context with `memerase_safe()` instead of `memzero_safe()`, initialize specific members to defined values.
+- `secchnl_reset()`: wake up SCB and CPB before writing their registers, suspend after.
 
 ## [2.1.0] - 2026-07-21
 
