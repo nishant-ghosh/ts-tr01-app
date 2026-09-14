@@ -235,10 +235,12 @@ void secchnl_erase(void)
 
 void secchnl_reset(void)
 {
-    // memzero_safe(), not memerase_safe() - the point here is to put the context
-    // into the known zero state which secchnl_init() and the code below build on,
-    // not to fill it with the random pattern of an erase.
-    memzero_safe(&_ctx, sizeof(_ctx));
+    // Erase context and initialize specific members to defined values.
+    secchnl_erase();
+    _ctx.data_len   = 0;
+    _ctx.result_len = 0;
+    _ctx.command    = 0; // no command, the generated L3 IDs start at 0x01
+    _ctx.error_code = TS_L2_RESP_GEN_ERR;
 
     cpb_result_reset();
     scb_nonce_clear();
