@@ -305,7 +305,11 @@ ts_bool secchnl_handshake(u8 pkey_index, u8 e_hpub[SCB_KEY_SIZE])
 #define CHECK(func) if((func) != TS_TRUE) { memerase_safe(&hsk, sizeof(hsk)); return TS_FALSE; }
     scb_handshake_context_t hsk;
 
-    secchnl_reset();
+    // ETR01FW-320 removed the secchnl_reset() call from here due to optimization:
+    // secchnl_handshake() (this function) is currently called only by ts_l2_handshake_req().
+    // Because the removed secchnl_reset() is called by session_close() in ts_l2_handshake_req(),
+    // calling it here is redundant and adds almost 1.4 ms slow down due to memerase_safe() used
+    // to erase a secure session context.
 
     if (pkey_index >= LAYOUT_OTP_S_H_PUB_SLOTS)
     {

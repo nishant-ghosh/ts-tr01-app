@@ -223,7 +223,10 @@ u8 secchnl_get_err_code(void) TS_CHECK_RETVAL;
 
 /**
  * @brief Perform secure channel handshake using public key.
- * 
+ * @important session_close() and session_wakeup() have to be called before calling
+ * this function - the handshake starts from the context state left by the close and
+ * needs the SCB and the KDB running (it reads s_hipub and s_tpub over the KBUS).
+ *
  * @param[in]  pkey_index Index of the peer's public key.
  * @param[out] e_hpub     Buffer to receive the encrypted host public key.
  *                        Must be `SCB_KEY_SIZE` bytes long.
