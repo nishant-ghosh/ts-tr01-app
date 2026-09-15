@@ -150,6 +150,22 @@ void session_suspend(void)
     macandd_suspend();
 }
 
+void session_clear(void)
+{
+    // clear all sensitive data using MBIST
+    // same as in session_close(), but without MBIST_CHN_CPB_DESC_MEM -
+    // must stay for the current secure session lifetime.
+    if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
+                    MBIST_CHN_SPECT_RF_0 |
+                    MBIST_CHN_SPECT_RF_1 |
+                    MBIST_CHN_CPB_CMD_BUF |
+                    MBIST_CHN_CPB_RES_BUF |
+                    MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+    {
+        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+    }
+}
+
 void session_close(void)
 {
     _session_ready = TS_FALSE;

@@ -21,6 +21,19 @@ void session_wakeup(void);
 
 void session_suspend(void);
 
+/**
+ * @brief Destroy the sensitive data left behind by a finished operation, keeping the
+ * secure session alive.
+ *
+ * MBIST-clears the peripheral memories which hold command data, results and
+ * intermediate values: the SPECT data RAM out and both register files, the CPB command
+ * and result mailboxes, and the FSS RAM buffer. The CPB descriptor memory is not
+ * cleared - has to stay for the whole session lifetime.
+ *
+ * @note A failed MBIST erase is only reported through LOG_ERROR_NUM().
+ */
+void session_clear(void);
+
 void session_close(void);
 
 /**

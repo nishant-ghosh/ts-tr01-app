@@ -464,6 +464,13 @@ void cmd_l3_task(void)
             // encrypt exactly once, even if the send below is deferred - otherwise a
             // later pass would re-enter this branch and double-encrypt (second GCM tag)
             _encrypted = true;
+
+            // The response is ciphertext in the secure channel buffer now and every
+            // chunk (a RESEND_REQ included) is served from there, so the peripheral
+            // memories it was built from can go. This is the earliest safe point: a
+            // result delivered through the CPB result mailbox (see secchnl_cpb_result())
+            // is read out of it by the encryption above, not before.
+            session_clear();
         }
 
         // A new L2 request (e.g. RESEND_REQ) may have started during encryption, or
