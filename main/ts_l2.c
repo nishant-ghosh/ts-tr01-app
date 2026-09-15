@@ -175,6 +175,7 @@ ts_l2_result_t ts_l2_sleep_req(ts_l2_sleep_req_output_t *output, ts_l2_sleep_req
 ts_l2_result_t ts_l2_startup_req(ts_l2_startup_req_output_t *output, ts_l2_startup_req_input_t *input, ts_l2_len_t input_len)
 {
     _UNUSED(output);
+    session_close();
 
     if (input_len != sizeof(*input))
     {
