@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `session_close()`: clear CPB descriptor memory via MBIST.
 - `session_close()`: remove redundant clear of SPECT DRAM IN via MBIST (SPECT handles it itself).
 - `secchnl_handshake()`: remove redundant `secchnl_reset()` call (already called by `ts_l2_handshake_req()` via `session_close()`, the only caller of `secchnl_handshake()`).
+- `session.c`: use unique error codes for callsites where `mbist_erase()` fails.
 
 ### Fixed
 - `_send_response()`: assert the L3 chunk length before `ui_response_async()`. `_tx_len` is already advanced, so a frame `msg_tx_send()` rejects leaves the cursor past a chunk the `RESEND_REQ` buffers never recorded.

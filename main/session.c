@@ -27,7 +27,9 @@
 #include "log.h"
 LOG_DEF("SESS");
 
-#define _SESSION_ERR_MBIST_ERASE 1
+#define _SESSION_CLOSE_ERR_MBIST_ERASE 1
+#define _SESSION_ERASE_ERR_MBIST_ERASE 2
+#define _SESSION_CLEAR_ERR_MBIST_ERASE 3
 
 #define _SESSIONS_MAX (4)
 
@@ -162,7 +164,7 @@ void session_clear(void)
                     MBIST_CHN_CPB_RES_BUF |
                     MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
     {
-        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+        LOG_ERROR_NUM(_SESSION_CLEAR_ERR_MBIST_ERASE);
     }
 }
 
@@ -184,7 +186,7 @@ void session_close(void)
                     MBIST_CHN_CPB_RES_BUF |
                     MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
     {
-        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+        LOG_ERROR_NUM(_SESSION_CLOSE_ERR_MBIST_ERASE);
     }
 }
 
@@ -213,7 +215,7 @@ void session_erase(void)
             MBIST_CHN_CPB_RES_BUF |
             MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
     {
-        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+        LOG_ERROR_NUM(_SESSION_ERASE_ERR_MBIST_ERASE);
     }
 
     // Reset peripherals using UTRESET register in SOC Controller.
