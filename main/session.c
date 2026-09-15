@@ -155,8 +155,8 @@ void session_suspend(void)
 void session_clear(void)
 {
     // clear all sensitive data using MBIST
-    // same as in session_close(), but without MBIST_CHN_CPB_DESC_MEM -
-    // must stay for the current secure session lifetime.
+    // NOTE: same channel list as in session_close(), only without MBIST_CHN_CPB_DESC_MEM,
+    //       which must stay for the current secure session lifetime. Keep both in sync.
     if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
                     MBIST_CHN_SPECT_RF_0 |
                     MBIST_CHN_SPECT_RF_1 |
@@ -178,6 +178,8 @@ void session_close(void)
     session_suspend();
 
     // clear all sensitive data using MBIST
+    // NOTE: same channel list as in session_clear() plus MBIST_CHN_CPB_DESC_MEM - the
+    //       session ends here, so the User Access Privileges go with it. Keep both in sync.
     if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
                     MBIST_CHN_SPECT_RF_0 |
                     MBIST_CHN_SPECT_RF_1 |
