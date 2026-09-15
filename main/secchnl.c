@@ -251,8 +251,29 @@ void secchnl_reset(void)
     scb_suspend();
 }
 
+/**
+ * @brief Destroy the plaintext left in the data buffer.
+ *
+ * The response was encrypted in place, so what is left is the decrypted command past
+ * the end of the (usually shorter) result - up to SECCHNL_MAX_DATA_LEN of it for a
+ * large write.
+ *
+ * @note Erasing only the used part is an optimization, it saves up to ~1.4 ms per L3
+ * command. The two lengths bound every write into the buffer, but they are ordinary
+ * RAM variables - a fault on either one makes the erase partial.
+ */
+static void _secchnl_clear_data(void)
+{
+    size_t used = (_ctx.data_len > _ctx.result_len) ? _ctx.data_len : _ctx.result_len;
+
+    memerase_safe(_ctx.buf, used);
+    _ctx.data_len   = 0;
+    _ctx.result_len = 0;
+}
+
 void secchnl_done(void)
 {
+    _secchnl_clear_data();
     scb_nonce_increment();
     cpb_result_reset();
     cpb_suspend();

@@ -171,11 +171,18 @@ void secchnl_reset(void);
 
 /**
  * @brief Finalize the current L3 command.
- * 
+ *
  * @details Should be called after an L3 command completes to increment the NONCE
  * and perform necessary state cleanup.
+ *
+ * Part of the cleanup is erasing the plaintext L3 command and response from the data
+ * buffer. The response encrypts in place, so what this destroys is the decrypted
+ * command left past the end of a shorter result. The session survives: the TAG, the
+ * ephemeral public key and the handshake hash are kept.
+ *
+ * @pre The response has to be sent (or abandoned) already - the data buffer is where
+ * secchnl_result_read() serves the response chunks from.
  */
-
 void secchnl_done(void);
 
 /**
