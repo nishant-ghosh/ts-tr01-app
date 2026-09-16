@@ -9,6 +9,7 @@
 #include "common.h"
 #include "session.h"
 #include "api.h"
+#include "os.h"
 #include "tropic01_application_co.h"
 #include "cfg.h"
 #include "cpb.h"

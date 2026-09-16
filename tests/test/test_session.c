@@ -87,6 +87,34 @@ _Static_assert((EXPECTED_CLEAR_CHNLS & FCP_REQUIRED_CHNLS) == FCP_REQUIRED_CHNLS
 _Static_assert((EXPECTED_CLOSE_CHNLS & FCP_REQUIRED_CHNLS) == FCP_REQUIRED_CHNLS,
                "session_close() must clear every channel the FCP lists for case A");
 
+/*
+ * The alarm path clears everything the session close does and two channels more: the
+ * SPECT data RAM in, and the FSS RAM buffer. The FSS RAM buffer is cleared by MBIST
+ * here on purpose - the coherency problem which made session_clear() use FLUSH_RAM
+ * only matters for operations that follow, and the chip is going down.
+ */
+#define EXPECTED_ERASE_CHNLS  (EXPECTED_CLOSE_CHNLS       | \
+                               MBIST_CHN_SPECT_DRAM_IN    | \
+                               MBIST_CHN_FSS_RAM_BUF)
+
+_Static_assert((EXPECTED_ERASE_CHNLS & EXPECTED_CLOSE_CHNLS) == EXPECTED_CLOSE_CHNLS,
+               "session_erase() must clear at least everything session_close() does");
+
+/* The peripherals whose flip-flops hold key material - the SCB nonce and keys, the
+   MAC-and-Destroy keys, the PUF and the TRNGs - are reset through UTRESET. */
+#define EXPECTED_UTRESET      (SOC_CTRL_UTRESET_MBISTRST_MASK | \
+                               SOC_CTRL_UTRESET_MADRST_MASK   | \
+                               SOC_CTRL_UTRESET_SPECTRST_MASK | \
+                               SOC_CTRL_UTRESET_FSSRST_MASK   | \
+                               SOC_CTRL_UTRESET_OTPRST_MASK   | \
+                               SOC_CTRL_UTRESET_KDBRST_MASK   | \
+                               SOC_CTRL_UTRESET_EDBRST_MASK   | \
+                               SOC_CTRL_UTRESET_SCBRST_MASK   | \
+                               SOC_CTRL_UTRESET_CPBRST_MASK   | \
+                               SOC_CTRL_UTRESET_PUFRST_MASK   | \
+                               SOC_CTRL_UTRESET_TRNG1RST_MASK | \
+                               SOC_CTRL_UTRESET_TRNG2RST_MASK)
+
 void setUp(void)
 {
 }
@@ -163,6 +191,43 @@ void test_session_close_does_not_alarm_when_the_mbist_erase_fails(void)
     mbist_erase_ExpectAndReturn(EXPECTED_CLOSE_CHNLS, TS_FALSE);
 
     session_close();
+
+    TEST_ASSERT_EQUAL_HEX8(TS_FALSE, session_ready());
+}
+
+/* --- session_erase (alarm cleanup) ---------------------------------------- */
+
+void test_session_erase_destroys_the_dram_buffers_before_the_peripherals(void)
+{   // the DRAM buffers first, because the MBIST erase and the peripheral reset below
+    // cannot reach them - MBIST only covers the peripheral memories
+    secchnl_erase_Expect();
+    cmd_l3_erase_Expect();
+    flash_clear_sector_cache_Expect();
+    mbist_erase_ExpectAndReturn(EXPECTED_ERASE_CHNLS, TS_TRUE);
+    soc_ctrl_reset_Expect(EXPECTED_UTRESET);
+
+    session_erase();
+
+    TEST_ASSERT_EQUAL_HEX8(TS_FALSE, session_ready());
+
+    // Not expected above, on purpose:
+    // - cmd_l3_reset(): it only resets the L3 receiving state, which nothing acts on
+    //   once the alarm loop is entered,
+    // - session_suspend(): the peripherals are reset through UTRESET instead, and the
+    //   SoC Controller gates their clocks while the reset is asserted.
+}
+
+void test_session_erase_resets_the_peripherals_even_if_the_mbist_erase_fails(void)
+{   // the flip-flops hold key material, so the reset must not be skipped because the
+    // memory erase reported a failure. os_alarm() must not be called either - it is
+    // what calls session_erase() in the first place
+    secchnl_erase_Expect();
+    cmd_l3_erase_Expect();
+    flash_clear_sector_cache_Expect();
+    mbist_erase_ExpectAndReturn(EXPECTED_ERASE_CHNLS, TS_FALSE);
+    soc_ctrl_reset_Expect(EXPECTED_UTRESET);
+
+    session_erase();
 
     TEST_ASSERT_EQUAL_HEX8(TS_FALSE, session_ready());
 }
