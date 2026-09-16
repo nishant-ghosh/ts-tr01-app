@@ -81,8 +81,6 @@ u8 secchnl_get_cmd(void)
 
 ts_bool secchnl_detect_access(void)
 {
-    u8 buf[SCB_AES_CHUNK_SIZE];
-
     _ctx.error_code = TS_L2_RESP_GEN_ERR;
 
     if (_ctx.data_len < SECCHNL_PADDING_SIZE + SCB_TAG_SIZE)
@@ -96,7 +94,8 @@ ts_bool secchnl_detect_access(void)
     }
     cpb_wakeup(); // keep running until result sent
     scb_enc_dec_init(SCB_DECRYPT);
-    scb_decrypt_data(buf, _ctx.buf, ciphertext_len);
+    // decrypt first block to have CMD_ID accessible (for CPB/CPU RAM routing) (we don't need plaintext here)
+    scb_decrypt_data(NULL, _ctx.buf, ciphertext_len);
     _ctx.command = cpb_get_command();
 
     // dont check secchnl_access_ok() here, we will do it after TAG checking
