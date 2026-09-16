@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `secchnl_reset()`: wake up SCB and CPB before writing their registers, suspend after.
 - `session_close()`: erase the FSS RAM buffer via the `FLUSH_RAM` FSS command instead of MBIST, which can corrupt a later read of the same MAC-and-Destroy slot.
 - `session_close()`, `session_erase()`: wake up CPB before calling `cpb_clear_descriptors()` and suspend it after.
+- `session_update_privileges()`: clear the whole CPB descriptor memory before programming it.
 
 ## [2.1.0] - 2026-07-21
 

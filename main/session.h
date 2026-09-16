@@ -13,6 +13,17 @@
 
 void session_init(void);
 
+/**
+ * @brief Program the User Access Privileges of the given pairing key slot into the CPB
+ * descriptor memory.
+ *
+ * The whole descriptor memory is cleared first and only the leading descriptors are then
+ * filled from the internal table, so the remaining ones are left all zero - the privilege
+ * check authorizes on the first descriptor whose DID matches the command ID, and DID 0 is
+ * not a valid command ID, so a zero descriptor never grants anything.
+ *
+ * @param[in] session_id Pairing key slot the session was established with.
+ */
 void session_update_privileges(u8 session_id);
 
 void session_open(u8 session_id);

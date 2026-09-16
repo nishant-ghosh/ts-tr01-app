@@ -72,6 +72,11 @@ static const session_setup_t SESSION_SETUP[] = {
     {0,0,0,0,0}
 };
 
+// the table is programmed into the descriptor memory one entry per descriptor,
+// the last entry is the terminator and is not programmed
+_Static_assert(sizeof(SESSION_SETUP) / sizeof(SESSION_SETUP[0]) <= CPB_NUM_DESCRIPTORS + 1,
+               "SESSION_SETUP does not fit into the CPB descriptor memory");
+
 static ts_bool _session_ready;
 
 void session_init(void)
@@ -84,7 +89,11 @@ void session_update_privileges(u8 session_id)
     OS_ASSERT(session_id < _SESSIONS_MAX);
 
     cpb_wakeup();
-    
+
+    // The table below fills only the first descriptors, so clear the whole descriptor
+    // memory first - the rest has to be all zeros, which the privilege check never matches.
+    cpb_clear_descriptors();
+
     for (int descriptor_index = 0;  ; descriptor_index++)
     {
         const session_setup_t *ss = &SESSION_SETUP[descriptor_index];
