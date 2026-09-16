@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `sleep_normal()`: remove redundant `session_close()` call.
 - `secchnl_reset()`: erase context with `memerase_safe()` instead of `memzero_safe()`, initialize specific members to defined values.
 - `secchnl_reset()`: wake up SCB and CPB before writing their registers, suspend after.
+- `session_close()`: erase the FSS RAM buffer via the `FLUSH_RAM` FSS command instead of MBIST, which can corrupt a later read of the same MAC-and-Destroy slot.
 
 ## [2.1.0] - 2026-07-21
 

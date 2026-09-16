@@ -182,15 +182,18 @@ void session_close(void)
     session_suspend();
 
     // clear all sensitive data using MBIST
-    // NOTE: same channel list as in session_clear() plus MBIST_CHN_CPB_DESC_MEM - the
-    //       session ends here, so the User Access Privileges go with it. Keep both in sync.
+    // NOTE: the same channel list as in session_clear() plus MBIST_CHN_CPB_DESC_MEM - the
+    // session ends here, so the User Access Privileges go with it. Keep both in sync.
+    // The FSS RAM buffer is cleared the same way as in session_clear(), see the note
+    // there - session_close() can run after an L3 command executed but before
+    // session_clear() flushed the buffer, i.e. with the FSS state still live.
+    flash_flush_rambuf();
     if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
                     MBIST_CHN_SPECT_RF_0 |
                     MBIST_CHN_SPECT_RF_1 |
                     MBIST_CHN_CPB_DESC_MEM |
                     MBIST_CHN_CPB_CMD_BUF |
-                    MBIST_CHN_CPB_RES_BUF |
-                    MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+                    MBIST_CHN_CPB_RES_BUF) != TS_TRUE)
     {
         LOG_ERROR_NUM(_SESSION_CLOSE_ERR_MBIST_ERASE);
     }
