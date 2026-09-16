@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `secchnl_handshake()`: remove redundant `secchnl_reset()` call (already called by `ts_l2_handshake_req()` via `session_close()`, the only caller of `secchnl_handshake()`).
 - `session.c`: use unique error codes for callsites where `mbist_erase()` fails.
 - `secchnl_done()`: erase the plaintext L3 command and response from the secure channel data buffer, keeping the session context.
+- `session_close()`: remove redundant `macandd_reset()` call - with `MODE[KKP]` at its reset value of 0, which the FW never changes, the MAC-and-Destroy block erases its key registers itself at the end of every operation.
 
 ### Fixed
 - `_send_response()`: assert the L3 chunk length before `ui_response_async()`. `_tx_len` is already advanced, so a frame `msg_tx_send()` rejects leaves the cursor past a chunk the `RESEND_REQ` buffers never recorded.

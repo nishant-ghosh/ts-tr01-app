@@ -165,7 +165,6 @@ void test_session_close_tears_the_session_down_in_order(void)
 {
     secchnl_reset_Expect();
     cmd_l3_reset_Expect();
-    macandd_reset_Expect();
     expect_session_suspend();
     flash_flush_rambuf_Expect();
     mbist_erase_ExpectAndReturn(EXPECTED_CLOSE_CHNLS, TS_TRUE);
@@ -178,14 +177,16 @@ void test_session_close_tears_the_session_down_in_order(void)
     // - cmd_l3_erase(): cmd_l3_exec() erases the L3 result buffer where it falls dead,
     //   repeating it here would only cost another ~1.4 ms memerase_safe(),
     // - flash_clear_sector_cache(): the flash driver erases the cache on every exit path
-    //   that filled it, only the alarm path (session_erase()) has to repeat it.
+    //   that filled it, only the alarm path (session_erase()) has to repeat it,
+    // - macandd_reset(): with MODE[KKP] at its reset value of 0 the M&D block erases its
+    //   key registers itself at the end of every operation, through the same signal the
+    //   CLEAR_KEYS command drives.
 }
 
 void test_session_close_does_not_alarm_when_the_mbist_erase_fails(void)
 {   // os_alarm() must not be called from here, it calls session_erase() itself
     secchnl_reset_Expect();
     cmd_l3_reset_Expect();
-    macandd_reset_Expect();
     expect_session_suspend();
     flash_flush_rambuf_Expect();
     mbist_erase_ExpectAndReturn(EXPECTED_CLOSE_CHNLS, TS_FALSE);

@@ -179,7 +179,6 @@ void session_close(void)
 
     secchnl_reset();
     cmd_l3_reset();
-    macandd_reset();
     session_suspend();
 
     // clear all sensitive data using MBIST

@@ -50,8 +50,7 @@ void session_clear(void);
  * 1. The session is marked invalid, so session_ready() refuses further L3 commands.
  * 2. `secchnl_reset()` destroys the secure channel context.
  * 3. `cmd_l3_reset()` drops the L3 receiving and sending state.
- * 4. `macandd_reset()` clears the MAC-and-Destroy keys.
- * 5. `session_suspend()` gates the clocks of the blocks the session used.
+ * 4. `session_suspend()` gates the clocks of the blocks the session used.
  * 5. The peripheral memories are cleared the same way as in session_clear(), with the
  *    CPB descriptor memory added - the session ends here, so the User Access
  *    Privileges go with it.
