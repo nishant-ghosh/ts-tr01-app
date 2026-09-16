@@ -304,9 +304,6 @@ void main_sleep_rq(void)
 {   // request for sleep mode
     // postpone the sleep until response correctly sent
     _state.sleep_rq = TS_TRUE;
-    
-    // sleep request was send using L2, so we can close session immediately
-    session_close();
 }
 
 #if DEEP_SLEEP_ENABLE == 1
