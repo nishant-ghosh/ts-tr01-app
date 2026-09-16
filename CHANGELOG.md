@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `session_erase()`: clears relevant global sensitive data, resets secure channel related blocks via SoC Controller UTRESET register and erases memories using MBIST.
 - `cmd_l3_erase()` function for erasing the L3 result buffer.
 - `secchnl_erase()` function for erasing the secure channel context.
-- `ts_l2_startup_req()`: call `session_close()` in the beginning of the function.
+- `main_reboot_rq()`: call `session_close()` (session is closed only on valid Startup_Req).
 - `session_clear()` function for clearing data after executing any L3 command and L2 Handshake_Req.
 
 ### Changed
