@@ -155,14 +155,18 @@ void session_suspend(void)
 void session_clear(void)
 {
     // clear all sensitive data using MBIST
-    // NOTE: same channel list as in session_close(), only without MBIST_CHN_CPB_DESC_MEM,
-    //       which must stay for the current secure session lifetime. Keep both in sync.
+    // NOTE: the same channel list as in session_close() except:
+    // - MBIST_CHN_CPB_DESC_MEM: must stay for the current secure session lifetime,
+    // - MBIST_CHN_FSS_RAM_BUF: if the same M&D slot is read again, FSS returns already read data
+    // from the RAM buffer. Erasing the RAM buffer with MBIST is an external operation not visible
+    // to FSS, which then blindly returns invalid data when the M&D slot is read again. So the RAM
+    // buffer is cleared using the FLUSH_RAM FSS comand via flash_flush_rambuf().
+    flash_flush_rambuf();
     if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
                     MBIST_CHN_SPECT_RF_0 |
                     MBIST_CHN_SPECT_RF_1 |
                     MBIST_CHN_CPB_CMD_BUF |
-                    MBIST_CHN_CPB_RES_BUF |
-                    MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+                    MBIST_CHN_CPB_RES_BUF) != TS_TRUE)
     {
         LOG_ERROR_NUM(_SESSION_CLEAR_ERR_MBIST_ERASE);
     }
