@@ -26,9 +26,16 @@ void session_suspend(void);
  * secure session alive.
  *
  * MBIST-clears the peripheral memories which hold command data, results and
- * intermediate values: the SPECT data RAM out and both register files, the CPB command
- * and result mailboxes, and the FSS RAM buffer. The CPB descriptor memory is not
- * cleared - has to stay for the whole session lifetime.
+ * intermediate values: the SPECT DRAM OUT and both register files, and the CPB
+ * command and result mailboxes. The CPB descriptor memory is not cleared - it holds
+ * the User Access Privileges and has to stay for the whole session lifetime.
+ *
+ * The FSS RAM buffer is cleared as well, but through the FLUSH_RAM FSS command rather
+ * than by MBIST - an MBIST erase of it is not visible to the FSS, which then serves the
+ * wiped buffer when the same MAC-and-Destroy slot is read again.
+ *
+ * @warning This function needs an initialized FSS. Issuing the FLUSH_RAM command to
+ * uninitialized FSS could result in entering alarm due to timeout.
  *
  * @note A failed MBIST erase is only reported through LOG_ERROR_NUM().
  */
