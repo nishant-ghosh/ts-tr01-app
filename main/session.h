@@ -34,6 +34,36 @@ void session_suspend(void);
  */
 void session_clear(void);
 
+/**
+ * @brief End the secure session and destroy everything belonging to it.
+ *
+ * Everything session_clear() does, plus the state which only makes sense while a
+ * session exists. In order:
+ *
+ * 1. The session is marked invalid, so session_ready() refuses further L3 commands.
+ * 2. `secchnl_reset()` destroys the secure channel context.
+ * 3. `cmd_l3_reset()` drops the L3 receiving and sending state.
+ * 4. `macandd_reset()` clears the MAC-and-Destroy keys.
+ * 5. `session_suspend()` gates the clocks of the blocks the session used.
+ * 5. The peripheral memories are cleared the same way as in session_clear(), with the
+ *    CPB descriptor memory added - the session ends here, so the User Access
+ *    Privileges go with it.
+ *
+ * The plaintext buffers in CPU DRAM are not erased here. If CPU DRAM erase is needed,
+ * refer to session_erase().
+ *
+ * @warning This function needs an initialized FSS. Issuing the FLUSH_RAM command to
+ * uninitialized FSS could result in entering alarm due to timeout.
+ *
+ * @note A failed MBIST erase is only reported through LOG_ERROR_NUM().
+ *
+ * @note Takes roughly 1.4 ms at 70 MHz due to the secchnl_reset(). The MBIST erase
+ * takes roughly 5 us (given by the 128 word SPECT DRAM OUT).
+ *
+ * @note Called wherever a session must not survive: an incoming Handshake_Req and
+ * Encrypted_Session_Abt_Req, any L2 or L3 error which invalidates the session, and the
+ * sleep and reboot requests.
+ */
 void session_close(void);
 
 /**
