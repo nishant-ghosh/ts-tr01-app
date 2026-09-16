@@ -155,14 +155,17 @@ void session_suspend(void)
 
 void session_clear(void)
 {
-    // clear all sensitive data using MBIST
-    // NOTE: the same channel list as in session_close() except:
-    // - MBIST_CHN_CPB_DESC_MEM: must stay for the current secure session lifetime,
-    // - MBIST_CHN_FSS_RAM_BUF: if the same M&D slot is read again, FSS returns already read data
-    // from the RAM buffer. Erasing the RAM buffer with MBIST is an external operation not visible
-    // to FSS, which then blindly returns invalid data when the M&D slot is read again. So the RAM
-    // buffer is cleared using the FLUSH_RAM FSS comand via flash_flush_rambuf().
+    // Clear the FSS RAM buffer, not via MBIST_CHN_FSS_RAM_BUF: if the same M&D slot is read
+    // again, FSS returns already read data from the RAM buffer. Erasing the RAM buffer with
+    // MBIST is an external operation not visible to FSS, which then blindly returns invalid
+    // data when the M&D slot is read again. So the RAM buffer is cleared using the FLUSH_RAM
+    // FSS command instead.
     flash_flush_rambuf();
+
+    // clear all sensitive data using MBIST
+    // NOTE: the same channel list as in session_close(), keep both in sync.
+    // MBIST_CHN_CPB_DESC_MEM is in neither - it must stay for the current secure session
+    // lifetime, and session_close() clears it via cpb_clear_descriptors().
     if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
                     MBIST_CHN_SPECT_RF_0 |
                     MBIST_CHN_SPECT_RF_1 |
@@ -180,18 +183,24 @@ void session_close(void)
     secchnl_reset();
     cmd_l3_reset();
     session_suspend();
+    flash_flush_rambuf();
+
+    // Clear CPB Descriptor memory. Not cleared via MBIST - the privilege check authorizes
+    // on the first descriptor whose DID matches the command ID, and only an all zero descriptor
+    // is guaranteed never to match (DID 0 is not a valid command). An MBIST fill does not
+    // have to be zeros if rubbish is enabled.
+    cpb_wakeup();
+    cpb_clear_descriptors();
+    cpb_suspend();
 
     // clear all sensitive data using MBIST
-    // NOTE: the same channel list as in session_clear() plus MBIST_CHN_CPB_DESC_MEM - the
-    // session ends here, so the User Access Privileges go with it. Keep both in sync.
-    // The FSS RAM buffer is cleared the same way as in session_clear(), see the note
-    // there - session_close() can run after an L3 command executed but before
+    // NOTE: the same channel list as in session_clear() - the CPB descriptor memory is
+    // handled above and the FSS RAM buffer by flash_flush_rambuf(), see the note in
+    // session_clear(). session_close() can run after an L3 command executed but before
     // session_clear() flushed the buffer, i.e. with the FSS state still live.
-    flash_flush_rambuf();
     if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
                     MBIST_CHN_SPECT_RF_0 |
                     MBIST_CHN_SPECT_RF_1 |
-                    MBIST_CHN_CPB_DESC_MEM |
                     MBIST_CHN_CPB_CMD_BUF |
                     MBIST_CHN_CPB_RES_BUF) != TS_TRUE)
     {
@@ -212,6 +221,15 @@ void session_erase(void)
     cmd_l3_erase();
     flash_clear_sector_cache();
 
+    // The CPB Descriptor memory is not reached by the UTRESET below - that clears flip-flops,
+    // not memories - so it is cleared through the CPB, which has to be woken up first.
+    // Not cleared via MBIST - the privilege check authorizes on the first descriptor whose DID
+    // matches the command ID, and only an all zero descriptor is guaranteed never to match (DID
+    // 0 is not a valid command). An MBIST fill does not have to be zeros if rubbish is enabled.
+    cpb_wakeup();
+    cpb_clear_descriptors();
+    cpb_suspend();
+
     // clear all sensitive data using MBIST
     // NOTE: can't call os_alarm() here, because it calls session_erase()
     if (mbist_erase(
@@ -219,7 +237,6 @@ void session_erase(void)
             MBIST_CHN_SPECT_DRAM_OUT |
             MBIST_CHN_SPECT_RF_0 |
             MBIST_CHN_SPECT_RF_1 |
-            MBIST_CHN_CPB_DESC_MEM |
             MBIST_CHN_CPB_CMD_BUF |
             MBIST_CHN_CPB_RES_BUF |
             MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)

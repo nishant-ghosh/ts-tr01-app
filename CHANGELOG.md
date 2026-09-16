@@ -21,12 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Harden the `main_state_t.alarm_detected` flag to use `ts_rd_bool`
 - `_ui_rx_callback()`: change return value type to `void` following the `ui_callback_t` change in the SDK - every exit path already answers the host with an L2 result code, so the return value carried no information the caller could act on.
 - `os_alarm()`: call `session_erase()` instead of `session_close()`, erase the stack of the interrupted code and clear the CPU registers (except `sp`) before halting.
-- `session_close()`: clear CPB descriptor memory via MBIST.
 - `session_close()`: remove redundant clear of SPECT DRAM IN via MBIST (SPECT handles it itself).
 - `secchnl_handshake()`: remove redundant `secchnl_reset()` call (already called by `ts_l2_handshake_req()` via `session_close()`, the only caller of `secchnl_handshake()`).
 - `session.c`: use unique error codes for callsites where `mbist_erase()` fails.
 - `secchnl_done()`: erase the plaintext L3 command and response from the secure channel data buffer, keeping the session context.
 - `session_close()`: remove redundant `macandd_reset()` call - with `MODE[KKP]` at its reset value of 0, which the FW never changes, the MAC-and-Destroy block erases its key registers itself at the end of every operation.
+- `session_erase()`: clear the CPB descriptor memory via `cpb_clear_descriptors()` instead of MBIST - prevents a possible valid descriptor if MBIST uses rubbish for clearing. All zero descriptor is invalid by design.
 
 ### Fixed
 - `_send_response()`: assert the L3 chunk length before `ui_response_async()`. `_tx_len` is already advanced, so a frame `msg_tx_send()` rejects leaves the cursor past a chunk the `RESEND_REQ` buffers never recorded.
@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `secchnl_reset()`: erase context with `memerase_safe()` instead of `memzero_safe()`, initialize specific members to defined values.
 - `secchnl_reset()`: wake up SCB and CPB before writing their registers, suspend after.
 - `session_close()`: erase the FSS RAM buffer via the `FLUSH_RAM` FSS command instead of MBIST, which can corrupt a later read of the same MAC-and-Destroy slot.
+- `session_close()`, `session_erase()`: wake up CPB before calling `cpb_clear_descriptors()` and suspend it after.
 
 ## [2.1.0] - 2026-07-21
 

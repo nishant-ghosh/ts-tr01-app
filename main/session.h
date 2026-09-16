@@ -51,9 +51,12 @@ void session_clear(void);
  * 2. `secchnl_reset()` destroys the secure channel context.
  * 3. `cmd_l3_reset()` drops the L3 receiving and sending state.
  * 4. `session_suspend()` gates the clocks of the blocks the session used.
- * 5. The peripheral memories are cleared the same way as in session_clear(), with the
- *    CPB descriptor memory added - the session ends here, so the User Access
- *    Privileges go with it.
+ * 5. The peripheral memories are cleared the same way as in session_clear(), plus the
+ *    CPB descriptor memory - the session ends here, so the User Access Privileges go
+ *    with it. The descriptors are cleared via cpb_clear_descriptors(), not by MBIST:
+ *    the privilege check authorizes on the first descriptor whose DID matches the
+ *    command ID, and only an all zero descriptor is guaranteed never to match, which
+ *    an MBIST fill does not have to be.
  *
  * The plaintext buffers in CPU DRAM are not erased here. If CPU DRAM erase is needed,
  * refer to session_erase().
@@ -83,8 +86,11 @@ void session_close(void);
  *    is already erased by the code owning it when its operation ends, so what is
  *    covered here is an alarm entered in the middle of one (for example on OS_ASSERT).
  * 2. The peripheral memories holding command data, results and intermediate values are
- *    cleared by MBIST: the SPECT data memories and register files, the CPB descriptor
- *    memory and mailboxes, and the FSS RAM buffer.
+ *    cleared: the SPECT data memories and register files, the CPB mailboxes and the FSS
+ *    RAM buffer by MBIST, and the CPB descriptor memory through cpb_clear_descriptors():
+ *    the privilege check authorizes on the first descriptor whose DID matches the command
+ *    ID, and only an all zero descriptor is guaranteed never to match, which an MBIST fill
+ *    does not have to be when rubbish is used.
  * 3. The peripherals are reset through the SoC Controller UTRESET register, which
  *    clears their flip-flops - the nonce and key registers of SCB, the MAC-and-Destroy
  *    keys, the PUF, the TRNGs and the rest. The UTRESET bits are self-clearing: a write

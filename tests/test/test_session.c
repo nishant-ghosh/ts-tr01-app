@@ -52,12 +52,14 @@
                                MBIST_CHN_CPB_CMD_BUF    | \
                                MBIST_CHN_CPB_RES_BUF)
 
-#define EXPECTED_CLOSE_CHNLS  (EXPECTED_CLEAR_CHNLS | MBIST_CHN_CPB_DESC_MEM)
+#define EXPECTED_CLOSE_CHNLS  (EXPECTED_CLEAR_CHNLS)
 
-/* The CPB descriptor memory holds the User Access Privileges and has to survive for the
-   whole session lifetime, so only the session close may clear it (FCP case A vs. D). */
-_Static_assert((EXPECTED_CLEAR_CHNLS & MBIST_CHN_CPB_DESC_MEM) == 0,
-               "session_clear() must not clear the CPB descriptor memory");
+/* The CPB descriptor memory is in no MBIST list. It holds the User Access Privileges, so
+   session_clear() must leave it alone entirely, and session_close() clears it through the
+   CPB instead - the privilege check authorizes on the first descriptor whose DID matches
+   the command ID, and only an all zero descriptor is guaranteed never to match. */
+_Static_assert((EXPECTED_CLOSE_CHNLS & MBIST_CHN_CPB_DESC_MEM) == 0,
+               "the CPB descriptor memory must not be cleared by MBIST");
 
 /* The FSS RAM buffer is in neither list. An MBIST erase of it is not visible to the FSS,
    which then serves the wiped buffer when the same M&D slot is read again, so it is
@@ -138,6 +140,19 @@ static void expect_session_suspend(void)
     macandd_suspend_Expect();
 }
 
+/**
+ * @brief Expect the CPB descriptor memory clear.
+ *
+ * cpb_clear_descriptors() does not wake the CPB up itself, and the callers leave it
+ * suspended - the wake-up before it is what stops the 40 writes being lost.
+ */
+static void expect_cpb_descriptor_clear(void)
+{
+    cpb_wakeup_Expect();
+    cpb_clear_descriptors_Expect();
+    cpb_suspend_Expect();
+}
+
 /* --- session_clear (FCP case D) ------------------------------------------- */
 
 void test_session_clear_flushes_the_fss_ram_buffer_before_the_mbist_erase(void)
@@ -167,6 +182,7 @@ void test_session_close_tears_the_session_down_in_order(void)
     cmd_l3_reset_Expect();
     expect_session_suspend();
     flash_flush_rambuf_Expect();
+    expect_cpb_descriptor_clear();
     mbist_erase_ExpectAndReturn(EXPECTED_CLOSE_CHNLS, TS_TRUE);
 
     session_close();
@@ -189,6 +205,7 @@ void test_session_close_does_not_alarm_when_the_mbist_erase_fails(void)
     cmd_l3_reset_Expect();
     expect_session_suspend();
     flash_flush_rambuf_Expect();
+    expect_cpb_descriptor_clear();
     mbist_erase_ExpectAndReturn(EXPECTED_CLOSE_CHNLS, TS_FALSE);
 
     session_close();
@@ -204,6 +221,7 @@ void test_session_erase_destroys_the_dram_buffers_before_the_peripherals(void)
     secchnl_erase_Expect();
     cmd_l3_erase_Expect();
     flash_clear_sector_cache_Expect();
+    expect_cpb_descriptor_clear();
     mbist_erase_ExpectAndReturn(EXPECTED_ERASE_CHNLS, TS_TRUE);
     soc_ctrl_reset_Expect(EXPECTED_UTRESET);
 
@@ -225,6 +243,7 @@ void test_session_erase_resets_the_peripherals_even_if_the_mbist_erase_fails(voi
     secchnl_erase_Expect();
     cmd_l3_erase_Expect();
     flash_clear_sector_cache_Expect();
+    expect_cpb_descriptor_clear();
     mbist_erase_ExpectAndReturn(EXPECTED_ERASE_CHNLS, TS_FALSE);
     soc_ctrl_reset_Expect(EXPECTED_UTRESET);
 
