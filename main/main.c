@@ -439,9 +439,6 @@ void main_reboot_rq(u32 cmd)
     // WARNING: if SHM_OFFSET_STATE_COMMAND changes, verify it still can't fail.
     TS_IGNORE_RESULT(shm_set(SHM_OFFSET_STATE_COMMAND, cmd));
     _state.do_reboot = TS_TRUE;
-
-    // reboot request was send using L2, so we can close session immediately
-    session_close();
 }
 
 /** 
@@ -522,6 +519,7 @@ int main(void)
                     while (spi_idle() != TS_TRUE)
                     {   // busy loop to have fast response
                     }
+                    session_close();
                     os_reset();
                 }
             #if DEEP_SLEEP_ENABLE
