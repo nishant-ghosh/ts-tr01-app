@@ -52,6 +52,11 @@
     - UNIT_TEST
 
 :cmock:
+  # Generated mocks include only the header they mock, so headers which rely on the
+  # prelude every .c file gets (common.h defines __PACK, used by edb.h and kdb.h) do
+  # not compile on their own. Give the mocks the same prelude.
+  :includes:
+    - common.h
   :plugins:
     - :ignore
     - :callback

@@ -234,18 +234,45 @@ void secchnl_erase(void)
 
 void secchnl_reset(void)
 {
-    // memzero_safe(), not memerase_safe() - the point here is to put the context
-    // into the known zero state which secchnl_init() and the code below build on,
-    // not to fill it with the random pattern of an erase.
-    memzero_safe(&_ctx, sizeof(_ctx));
+    // Erase context and initialize specific members to defined values.
+    secchnl_erase();
+    _ctx.data_len   = 0;
+    _ctx.result_len = 0;
+    _ctx.command    = 0; // no command, the generated L3 IDs start at 0x01
+    _ctx.error_code = TS_L2_RESP_GEN_ERR;
 
+    cpb_wakeup();
     cpb_result_reset();
-    scb_nonce_clear();
     cpb_suspend();
+
+    scb_wakeup();
+    scb_nonce_clear();
+    scb_suspend();
+}
+
+/**
+ * @brief Destroy the plaintext left in the data buffer.
+ *
+ * The response was encrypted in place, so what is left is the decrypted command past
+ * the end of the (usually shorter) result - up to SECCHNL_MAX_DATA_LEN of it for a
+ * large write.
+ *
+ * @note Erasing only the used part is an optimization, it saves up to ~1.4 ms per L3
+ * command. The two lengths bound every write into the buffer, but they are ordinary
+ * RAM variables - a fault on either one makes the erase partial.
+ */
+static void _secchnl_clear_data(void)
+{
+    size_t used = (_ctx.data_len > _ctx.result_len) ? _ctx.data_len : _ctx.result_len;
+
+    memerase_safe(_ctx.buf, used);
+    _ctx.data_len   = 0;
+    _ctx.result_len = 0;
 }
 
 void secchnl_done(void)
 {
+    _secchnl_clear_data();
     scb_nonce_increment();
     cpb_result_reset();
     cpb_suspend();
@@ -298,7 +325,11 @@ ts_bool secchnl_handshake(u8 pkey_index, u8 e_hpub[SCB_KEY_SIZE])
 #define CHECK(func) if((func) != TS_TRUE) { memerase_safe(&hsk, sizeof(hsk)); return TS_FALSE; }
     scb_handshake_context_t hsk;
 
-    secchnl_reset();
+    // ETR01FW-320 removed the secchnl_reset() call from here due to optimization:
+    // secchnl_handshake() (this function) is currently called only by ts_l2_handshake_req().
+    // Because the removed secchnl_reset() is called by session_close() in ts_l2_handshake_req(),
+    // calling it here is redundant and adds almost 1.4 ms slow down due to memerase_safe() used
+    // to erase a secure session context.
 
     if (pkey_index >= LAYOUT_OTP_S_H_PUB_SLOTS)
     {

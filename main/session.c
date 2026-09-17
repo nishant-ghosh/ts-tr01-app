@@ -9,6 +9,7 @@
 #include "common.h"
 #include "session.h"
 #include "api.h"
+#include "os.h"
 #include "tropic01_application_co.h"
 #include "cfg.h"
 #include "cpb.h"
@@ -27,7 +28,9 @@
 #include "log.h"
 LOG_DEF("SESS");
 
-#define _SESSION_ERR_MBIST_ERASE 1
+#define _SESSION_CLOSE_ERR_MBIST_ERASE 1
+#define _SESSION_ERASE_ERR_MBIST_ERASE 2
+#define _SESSION_CLEAR_ERR_MBIST_ERASE 3
 
 #define _SESSIONS_MAX (4)
 
@@ -69,6 +72,11 @@ static const session_setup_t SESSION_SETUP[] = {
     {0,0,0,0,0}
 };
 
+// the table is programmed into the descriptor memory one entry per descriptor,
+// the last entry is the terminator and is not programmed
+_Static_assert(sizeof(SESSION_SETUP) / sizeof(SESSION_SETUP[0]) <= CPB_NUM_DESCRIPTORS + 1,
+               "SESSION_SETUP does not fit into the CPB descriptor memory");
+
 static ts_bool _session_ready;
 
 void session_init(void)
@@ -81,7 +89,11 @@ void session_update_privileges(u8 session_id)
     OS_ASSERT(session_id < _SESSIONS_MAX);
 
     cpb_wakeup();
-    
+
+    // The table below fills only the first descriptors, so clear the whole descriptor
+    // memory first - the rest has to be all zeros, which the privilege check never matches.
+    cpb_clear_descriptors();
+
     for (int descriptor_index = 0;  ; descriptor_index++)
     {
         const session_setup_t *ss = &SESSION_SETUP[descriptor_index];
@@ -150,23 +162,58 @@ void session_suspend(void)
     macandd_suspend();
 }
 
+void session_clear(void)
+{
+    // Clear the FSS RAM buffer, not via MBIST_CHN_FSS_RAM_BUF: if the same M&D slot is read
+    // again, FSS returns already read data from the RAM buffer. Erasing the RAM buffer with
+    // MBIST is an external operation not visible to FSS, which then blindly returns invalid
+    // data when the M&D slot is read again. So the RAM buffer is cleared using the FLUSH_RAM
+    // FSS command instead.
+    flash_flush_rambuf();
+
+    // clear all sensitive data using MBIST
+    // NOTE: the same channel list as in session_close(), keep both in sync.
+    // MBIST_CHN_CPB_DESC_MEM is in neither - it must stay for the current secure session
+    // lifetime, and session_close() clears it via cpb_clear_descriptors().
+    if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
+                    MBIST_CHN_SPECT_RF_0 |
+                    MBIST_CHN_SPECT_RF_1 |
+                    MBIST_CHN_CPB_CMD_BUF |
+                    MBIST_CHN_CPB_RES_BUF) != TS_TRUE)
+    {
+        LOG_ERROR_NUM(_SESSION_CLEAR_ERR_MBIST_ERASE);
+    }
+}
+
 void session_close(void)
 {
     _session_ready = TS_FALSE;
 
-    cpb_clear_descriptors();
     secchnl_reset();
     cmd_l3_reset();
-    macandd_reset();
     session_suspend();
+    flash_flush_rambuf();
+
+    // Clear CPB Descriptor memory. Not cleared via MBIST - the privilege check authorizes
+    // on the first descriptor whose DID matches the command ID, and only an all zero descriptor
+    // is guaranteed never to match (DID 0 is not a valid command). An MBIST fill does not
+    // have to be zeros if rubbish is enabled.
+    cpb_wakeup();
+    cpb_clear_descriptors();
+    cpb_suspend();
 
     // clear all sensitive data using MBIST
-    // NOTE: os_alarm() cant be called here, because it calls session_close() itself
-    if (mbist_erase(MBIST_CHN_SPECT_DRAM_IN | MBIST_CHN_SPECT_DRAM_OUT |
-                    MBIST_CHN_SPECT_RF_0 | MBIST_CHN_SPECT_RF_1 | MBIST_CHN_CPB_CMD_BUF |
-                    MBIST_CHN_CPB_RES_BUF | MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
+    // NOTE: the same channel list as in session_clear() - the CPB descriptor memory is
+    // handled above and the FSS RAM buffer by flash_flush_rambuf(), see the note in
+    // session_clear(). session_close() can run after an L3 command executed but before
+    // session_clear() flushed the buffer, i.e. with the FSS state still live.
+    if (mbist_erase(MBIST_CHN_SPECT_DRAM_OUT |
+                    MBIST_CHN_SPECT_RF_0 |
+                    MBIST_CHN_SPECT_RF_1 |
+                    MBIST_CHN_CPB_CMD_BUF |
+                    MBIST_CHN_CPB_RES_BUF) != TS_TRUE)
     {
-        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+        LOG_ERROR_NUM(_SESSION_CLOSE_ERR_MBIST_ERASE);
     }
 }
 
@@ -183,6 +230,15 @@ void session_erase(void)
     cmd_l3_erase();
     flash_clear_sector_cache();
 
+    // The CPB Descriptor memory is not reached by the UTRESET below - that clears flip-flops,
+    // not memories - so it is cleared through the CPB, which has to be woken up first.
+    // Not cleared via MBIST - the privilege check authorizes on the first descriptor whose DID
+    // matches the command ID, and only an all zero descriptor is guaranteed never to match (DID
+    // 0 is not a valid command). An MBIST fill does not have to be zeros if rubbish is enabled.
+    cpb_wakeup();
+    cpb_clear_descriptors();
+    cpb_suspend();
+
     // clear all sensitive data using MBIST
     // NOTE: can't call os_alarm() here, because it calls session_erase()
     if (mbist_erase(
@@ -190,12 +246,11 @@ void session_erase(void)
             MBIST_CHN_SPECT_DRAM_OUT |
             MBIST_CHN_SPECT_RF_0 |
             MBIST_CHN_SPECT_RF_1 |
-            MBIST_CHN_CPB_DESC_MEM |
             MBIST_CHN_CPB_CMD_BUF |
             MBIST_CHN_CPB_RES_BUF |
             MBIST_CHN_FSS_RAM_BUF) != TS_TRUE)
     {
-        LOG_ERROR_NUM(_SESSION_ERR_MBIST_ERASE);
+        LOG_ERROR_NUM(_SESSION_ERASE_ERR_MBIST_ERASE);
     }
 
     // Reset peripherals using UTRESET register in SOC Controller.

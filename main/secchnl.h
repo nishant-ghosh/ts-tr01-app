@@ -156,16 +156,33 @@ void secchnl_erase(void);
 
 /**
  * @brief Reset the secure channel state.
+ *
+ * Destroys the context and puts its control fields into the known state, and resets
+ * the CPB result and the SCB NONCE going with it.
+ *
+ * @note The context is destroyed using memerase_safe(), the control fields are then
+ * restored explicitly.
+ * @note Wakes the CPB and the SCB before resetting them, so it can be called on a
+ * suspended session, and suspends both again before returning.
+ * @note Use secchnl_erase() instead where the context only needs to be destroyed and
+ * no further request is going to be served.
  */
 void secchnl_reset(void);
 
 /**
  * @brief Finalize the current L3 command.
- * 
+ *
  * @details Should be called after an L3 command completes to increment the NONCE
  * and perform necessary state cleanup.
+ *
+ * Part of the cleanup is erasing the plaintext L3 command and response from the data
+ * buffer. The response encrypts in place, so what this destroys is the decrypted
+ * command left past the end of a shorter result. The session survives: the TAG, the
+ * ephemeral public key and the handshake hash are kept.
+ *
+ * @pre The response has to be sent (or abandoned) already - the data buffer is where
+ * secchnl_result_read() serves the response chunks from.
  */
-
 void secchnl_done(void);
 
 /**
@@ -213,7 +230,10 @@ u8 secchnl_get_err_code(void) TS_CHECK_RETVAL;
 
 /**
  * @brief Perform secure channel handshake using public key.
- * 
+ * @important session_close() and session_wakeup() have to be called before calling
+ * this function - the handshake starts from the context state left by the close and
+ * needs the SCB and the KDB running (it reads s_hipub and s_tpub over the KBUS).
+ *
  * @param[in]  pkey_index Index of the peer's public key.
  * @param[out] e_hpub     Buffer to receive the encrypted host public key.
  *                        Must be `SCB_KEY_SIZE` bytes long.

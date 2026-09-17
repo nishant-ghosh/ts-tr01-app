@@ -97,7 +97,14 @@ ts_l2_result_t ts_l2_handshake_req(ts_l2_handshake_req_output_t *output, ts_l2_h
         return TS_RESULT_CODE(TS_L2_RESP_HSK_ERR);
     }
 
-    if (secchnl_handshake(input->pkey_index, input->e_hpub) != TS_TRUE)
+    ts_bool handshake_ok = secchnl_handshake(input->pkey_index, input->e_hpub);
+
+    // the handshake leaves the X25519 intermediates in the SPECT register files and
+    // e_tpub in SPECT DRAM OUT - drop them whether it succeeded or not. Everything the
+    // response needs is already copied into the secure channel context.
+    session_clear();
+
+    if (handshake_ok != TS_TRUE)
     {
         return TS_RESULT_CODE(TS_L2_RESP_HSK_ERR);
     }
