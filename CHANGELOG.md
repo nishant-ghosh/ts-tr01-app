@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `session_close()`: erase the FSS RAM buffer via the `FLUSH_RAM` FSS command instead of MBIST, which can corrupt a later read of the same MAC-and-Destroy slot.
 - `session_close()`, `session_erase()`: wake up CPB before calling `cpb_clear_descriptors()` and suspend it after.
 - `session_update_privileges()`: clear the whole CPB descriptor memory before programming it.
+- `ts_l3_mcounter_init()`, `ts_l3_mcounter_update()` and `ts_l3_mcounter_get()`: validate `MCOUNTER_INDEX` at its full `u16` width before narrowing it to `u8` - an index whose low byte happened to be a valid counter id was truncated and silently addressed a real counter instead of being rejected.
 
 ## [2.1.0] - 2026-07-21
 

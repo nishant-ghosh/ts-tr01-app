@@ -469,6 +469,13 @@ ts_l3_result_t ts_l3_mcounter_init(ts_l3_mcounter_init_output_t *output, ts_l3_m
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
+    // The protocol field is u16 but mcounter_id_t is u8, so validate at full width before
+    // the cast - otherwise e.g. 0x0100 truncates to a valid index and silently addresses
+    // counter 0 instead of being rejected.
+    if (input->mcounter_index > MCOUNTER_ID_MAX)
+    {
+        return TS_L3_RESULT_INVALID_PARAMETER;
+    }
     if (mcounter_init((mcounter_id_t)input->mcounter_index,  input->mcounter_val) != MCOUNTER_OK)
     {
         return TS_L3_RESULT_FAILED;
@@ -482,6 +489,13 @@ ts_l3_result_t ts_l3_mcounter_update(ts_l3_mcounter_update_output_t *output, ts_
     if (input_len != sizeof(*input))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
+    }
+    // The protocol field is u16 but mcounter_id_t is u8, so validate at full width before
+    // the cast - otherwise e.g. 0x0100 truncates to a valid index and silently addresses
+    // counter 0 instead of being rejected.
+    if (input->mcounter_index > MCOUNTER_ID_MAX)
+    {
+        return TS_L3_RESULT_INVALID_PARAMETER;
     }
     switch (mcounter_update((mcounter_id_t)input->mcounter_index))
     {
@@ -503,6 +517,13 @@ ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mco
     if (input_len != sizeof(*input))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
+    }
+    // The protocol field is u16 but mcounter_id_t is u8, so validate at full width before
+    // the cast - otherwise e.g. 0x0100 truncates to a valid index and silently addresses
+    // counter 0 instead of being rejected.
+    if (input->mcounter_index > MCOUNTER_ID_MAX)
+    {
+        return TS_L3_RESULT_INVALID_PARAMETER;
     }
     // The only failure mode of secchnl_result_data() below is len > SECCHNL_MAX_DATA_LEN,
     // ruled out at compile time. Declared here, a label cannot be followed by a declaration.
