@@ -227,6 +227,12 @@ ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, t
     _UNUSED(output);
     u8 nonce[FLASH_NONCE_SIZE];
 
+    // The largest payload this handler can pass to the driver is
+    // sizeof(*input) - _R_MEM_DATA_OFFSET; the generated API header and the driver limit are
+    // independent definitions, so tie them together at compile time rather than by hand.
+    _Static_assert(sizeof(input->data) <= FLASH_MAX_ENCRYPTED_PAYLOAD,
+                   "R_Mem write payload exceeds the encrypted-sector limit");
+
     if ((input_len > sizeof(*input)) || (input_len < (_R_MEM_DATA_OFFSET+1)))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
@@ -265,17 +271,26 @@ ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_
     }
     _LOG_DEBUG("RD: %d", input->udata_slot);
 
+    // Mirror of the assert in ts_l3_r_mem_data_write(): this buffer is large enough for the
+    // biggest payload a sector can hold, so flash_read_sector_enc() never has to truncate for
+    // this caller and the length it returns is always the full stored payload.
+    _Static_assert(sizeof(output->data) >= FLASH_MAX_ENCRYPTED_PAYLOAD,
+                   "R_Mem read buffer smaller than the encrypted-sector limit");
+
     flash_flush_rambuf();
 
     puf_wakeup();
-    size_t len = flash_read_sector_enc(output->data, _R_MEM_FLASH_ADDRESS(input->udata_slot));
+    size_t len = flash_read_sector_enc(output->data, sizeof(output->data), _R_MEM_FLASH_ADDRESS(input->udata_slot));
     // NOTE: zero length is valid number, it means empty slot
     puf_suspend();
 
-    // 'len' comes from the flash driver, so it is checked at runtime. Together with the
-    // static assert this bounds the result length by sizeof(*output) <= SECCHNL_MAX_DATA_LEN,
-    // the only failure mode of secchnl_result_data().
+    // flash_read_sector_enc() clamps its copy to the dest_size passed above, so 'len' cannot
+    // exceed sizeof(output->data) - this OS_ASSERT is an FI backstop on a value crossing a
+    // module boundary, not a bound the logic depends on.
     OS_ASSERT(len<=sizeof(output->data));
+    // Given that clamp, the result length is at most offsetof(data) + sizeof(output->data)
+    // == sizeof(*output), so this assert rules out the only failure mode of
+    // secchnl_result_data() and is what justifies ignoring its return value.
     _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, offsetof(typeof(*output), data) + len));
     return TS_L3_RESULT_OK;
