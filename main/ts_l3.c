@@ -469,9 +469,11 @@ ts_l3_result_t ts_l3_mcounter_init(ts_l3_mcounter_init_output_t *output, ts_l3_m
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    // The protocol field is u16 but mcounter_id_t is u8, so validate at full width before
-    // the cast - otherwise e.g. 0x0100 truncates to a valid index and silently addresses
-    // counter 0 instead of being rejected.
+    // Defence in depth - this should be unreachable. The CPB checks the index at its full
+    // u16 width before the command is handed over to FW and answers UNAUTHORIZED if it is
+    // out of range. The check is kept because mcounter_id_t is u8: should the command ever
+    // reach us unchecked, the cast below would truncate and e.g. 0x0100 would silently
+    // address counter 0 instead of being rejected.
     if (input->mcounter_index > MCOUNTER_ID_MAX)
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
@@ -490,9 +492,11 @@ ts_l3_result_t ts_l3_mcounter_update(ts_l3_mcounter_update_output_t *output, ts_
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    // The protocol field is u16 but mcounter_id_t is u8, so validate at full width before
-    // the cast - otherwise e.g. 0x0100 truncates to a valid index and silently addresses
-    // counter 0 instead of being rejected.
+    // Defence in depth - this should be unreachable. The CPB checks the index at its full
+    // u16 width before the command is handed over to FW and answers UNAUTHORIZED if it is
+    // out of range. The check is kept because mcounter_id_t is u8: should the command ever
+    // reach us unchecked, the cast below would truncate and e.g. 0x0100 would silently
+    // address counter 0 instead of being rejected.
     if (input->mcounter_index > MCOUNTER_ID_MAX)
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
@@ -518,9 +522,11 @@ ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mco
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    // The protocol field is u16 but mcounter_id_t is u8, so validate at full width before
-    // the cast - otherwise e.g. 0x0100 truncates to a valid index and silently addresses
-    // counter 0 instead of being rejected.
+    // Defence in depth - this should be unreachable. The CPB checks the index at its full
+    // u16 width before the command is handed over to FW and answers UNAUTHORIZED if it is
+    // out of range. The check is kept because mcounter_id_t is u8: should the command ever
+    // reach us unchecked, the cast below would truncate and e.g. 0x0100 would silently
+    // address counter 0 instead of being rejected.
     if (input->mcounter_index > MCOUNTER_ID_MAX)
     {
         return TS_L3_RESULT_INVALID_PARAMETER;
