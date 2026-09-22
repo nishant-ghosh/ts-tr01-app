@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `secchnl_done()`: erase the plaintext L3 command and response from the secure channel data buffer, keeping the session context.
 - `session_close()`: remove redundant `macandd_reset()` call - with `MODE[KKP]` at its reset value of 0, which the FW never changes, the MAC-and-Destroy block erases its key registers itself at the end of every operation.
 - `session_erase()`: clear the CPB descriptor memory via `cpb_clear_descriptors()` instead of MBIST - prevents a possible valid descriptor if MBIST uses rubbish for clearing. All zero descriptor is invalid by design.
+- `pairing_key_state()`: don't enter alarm on invalid slot number - instead, indicate via `TS_L3_RESULT_INVALID_PARAMETER` error code. This directly changes behavior of the L2 `Handshake_Req` - on invalid `PKEY_INDEX`, chip responds with `HSK_ERR` instead of going to alarm.
 
 ### Fixed
 - `_send_response()`: assert the L3 chunk length before `ui_response_async()`. `_tx_len` is already advanced, so a frame `msg_tx_send()` rejects leaves the cursor past a chunk the `RESEND_REQ` buffers never recorded.

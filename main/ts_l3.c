@@ -88,10 +88,7 @@ ts_l3_result_t ts_l3_pairing_key_write(ts_l3_pairing_key_write_output_t *output,
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    if (input->slot >= LAYOUT_OTP_S_H_PUB_SLOTS)
-    {
-        return TS_L3_RESULT_INVALID_PARAMETER;
-    }
+
     if (pairing_key_state(input->slot) != TS_L3_RESULT_SLOT_EMPTY)
     {
         return TS_L3_RESULT_FAILED;
@@ -105,10 +102,7 @@ ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, t
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    if (input->slot >= LAYOUT_OTP_S_H_PUB_SLOTS)
-    {
-        return TS_L3_RESULT_INVALID_PARAMETER;
-    }
+
     u8 result = pairing_key_state(input->slot);
     if (result != TS_L3_RESULT_OK)
     {
@@ -129,18 +123,15 @@ ts_l3_result_t ts_l3_pairing_key_invalidate(ts_l3_pairing_key_invalidate_output_
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    if (input->slot >= LAYOUT_OTP_S_H_PUB_SLOTS)
+
+    u8 pkey_state = pairing_key_state(input->slot);
+    if (pkey_state == TS_L3_RESULT_SLOT_INVALID)
     {
-        return TS_L3_RESULT_INVALID_PARAMETER;
-    }
-    switch (pairing_key_state(input->slot))
-    {
-    case TS_L3_RESULT_SLOT_INVALID:
         return TS_L3_RESULT_OK; // already invalidated
-    case TS_L3_RESULT_SLOT_EMPTY:
-        return TS_L3_RESULT_FAILED; // slot is empty, refuse to invalidate
-    default:
-        break;
+    }
+    if (pkey_state != TS_L3_RESULT_OK)
+    {   // empty slot, slot out of range, or anything else - refuse to invalidate
+        return TS_L3_RESULT_FAILED;
     }
 
     return (pairing_key_invalidate(input->slot) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_HARDWARE_FAIL;

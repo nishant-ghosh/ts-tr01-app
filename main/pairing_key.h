@@ -20,10 +20,14 @@ typedef size_t pairing_key_slot_t;
 /**
  * @brief Get the current state of a pairing key slot.
  *
- * Checks whether a given slot is empty, valid, or invalidated.
+ * Checks whether a given slot is empty, holds a valid key, or was invalidated. An out of
+ * range @p slot is reported through the return value, no OTP access is performed for it.
  *
  * @param[in] slot Slot index to check.
- * @return Status code of the slot (see TS_L3_RESULT_PAIRING_KEY_* ).
+ * @retval TS_L3_RESULT_OK The slot holds a valid pairing key.
+ * @retval TS_L3_RESULT_SLOT_EMPTY The slot has not been written yet.
+ * @retval TS_L3_RESULT_SLOT_INVALID The slot content is invalidated or unrecognized.
+ * @retval TS_L3_RESULT_INVALID_PARAMETER @p slot is out of range.
  */
 u8 pairing_key_state(pairing_key_slot_t slot) TS_CHECK_RETVAL;
 

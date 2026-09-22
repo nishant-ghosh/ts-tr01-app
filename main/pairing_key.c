@@ -11,6 +11,7 @@
 #include "api.h"
 #include "otp.h"
 #include "layout_otp_app.h"
+#include "ts_l3_defs.h"
 #include "util.h"
 
 enum {
@@ -32,9 +33,12 @@ static TS_CHECK_RETVAL u32 _pairing_key_addr(pairing_key_slot_t slot)
 
 u8 pairing_key_state(pairing_key_slot_t slot)
 {
-    OS_ASSERT(slot < LAYOUT_OTP_S_H_PUB_SLOTS);
+    if (slot >= LAYOUT_OTP_S_H_PUB_SLOTS)
+    {
+        return TS_L3_RESULT_INVALID_PARAMETER;
+    }
+
     u32 state = otp_read_bit_field(_PAIRING_KEY_STATE_ADDR(slot));
-    
     if (state == _PAIRING_KEY_STATE_EMPTY)
     {
         return TS_L3_RESULT_SLOT_EMPTY;
