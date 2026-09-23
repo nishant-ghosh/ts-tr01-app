@@ -11,7 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `session_erase()`: clears relevant global sensitive data, resets secure channel related blocks via SoC Controller UTRESET register and erases memories using MBIST.
 - `cmd_l3_erase()` function for erasing the L3 result buffer.
 - `secchnl_erase()` function for erasing the secure channel context.
-- `main_reboot_rq()`: call `session_close()` (session is closed only on valid Startup_Req).
 - `session_clear()` function for clearing data after executing any L3 command and L2 Handshake_Req.
 
 ### Changed
@@ -50,12 +49,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix CHIP_STATUS initialization sequence by moving `spi_set_chip_status(TS_CHIP_ST_IDLE)` to the beginning of `main()`.
 - Via SDK: `soc_ctrl_sleep_enter()` refuses to stop the oscillator while a SPI transfer is in progress; without it the CHIP_STATUS reordering above could leave the chip with a stopped oscillator that no further request can restart.
 - Main loop in `main()`: skip the sleep prologue and use `os_sleep()` while a host SPI transfer is in progress, instead of suspending OTP and resetting the frequency monitor only to undo it when `soc_ctrl_sleep_enter()` declines to sleep.
-- `sleep_normal()`: remove redundant `session_close()` call.
 - `secchnl_reset()`: erase context with `memerase_safe()` instead of `memzero_safe()`, initialize specific members to defined values.
 - `secchnl_reset()`: wake up SCB and CPB before writing their registers, suspend after.
 - `session_close()`: erase the FSS RAM buffer via the `FLUSH_RAM` FSS command instead of MBIST, which can corrupt a later read of the same MAC-and-Destroy slot.
 - `session_close()`, `session_erase()`: wake up CPB before calling `cpb_clear_descriptors()` and suspend it after.
 - `session_update_privileges()`: clear the whole CPB descriptor memory before programming it.
+- Reboot via `Startup_Req`: close the session via `session_close()` right before `os_reset()`.
+- Sleep via `Sleep_Req`: close the session via `session_close()` when the sleep is taken, not when it is requested.
 - `ts_l3_mcounter_init()`, `ts_l3_mcounter_update()` and `ts_l3_mcounter_get()`: validate `MCOUNTER_INDEX` at its full `u16` width before narrowing it to `u8`, as defence in depth. The CPB already rejects an out-of-range index with `UNAUTHORIZED` before the command reaches FW, so the case should be unreachable; without the check an index whose low byte happened to be a valid counter id - `0x0100`, `0xFF00`, `0x010F` - would be truncated past `_id_valid()` and silently address a real counter.
 
 ## [2.1.0] - 2026-07-21
