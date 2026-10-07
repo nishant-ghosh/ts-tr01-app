@@ -19,6 +19,7 @@
 #include "ui.h"
 #include "cpb.h"
 #include "session.h"
+#include "util.h"
 
 
 LOG_DEF("CMD3");
@@ -53,9 +54,9 @@ static bool _encrypted = false;
 
 static u32 _result_buffer[SECCHNL_MAX_DATA_LEN / sizeof(u32)];
 
-void cmd_l3_init(void)
+ts_bool cmd_l3_init(void)
 {
-    tls_init();
+    return tls_init();
 }
 
 
@@ -67,7 +68,7 @@ static void cmd_l3_setup(void)
     }
 }
 
-static ts_bool cmd_l3_exec(void)
+static TS_CHECK_RETVAL ts_bool cmd_l3_exec(void)
 {
 #define CMD_L3_EXECUTE(name) \
     result = name((name##_output_t *)_result_buffer, (name##_input_t *)pdata, (ts_l3_len_t)len); \
@@ -94,79 +95,98 @@ static ts_bool cmd_l3_exec(void)
     }
     LOG_DEBUG("L3 cmd %d: %x, len: %d", cnt++,  secchnl_get_cmd(), len);
 
-    // NOTE: we dont clear _result_buffer it should be already cleared
+    // Clear L3 result buffer so padding consists of zeros.
+    memset(_result_buffer, 0, sizeof(_result_buffer));
 
     switch (secchnl_get_cmd())
     {
     case TS_L3_PING: // reply the same data
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ping);
         break;
 
     case TS_L3_PAIRING_KEY_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_pairing_key_write);
         break;
 
     case TS_L3_PAIRING_KEY_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_pairing_key_read);
         break;
 
     case TS_L3_PAIRING_KEY_INVALIDATE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_pairing_key_invalidate);
         break;
 
     case TS_L3_R_CONFIG_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_config_write);
         break;
 
     case TS_L3_R_CONFIG_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_config_read);
         break;
 
     case TS_L3_R_CONFIG_ERASE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_config_erase);
         break;
 
     case TS_L3_I_CONFIG_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_i_config_write);
         break;
 
     case TS_L3_I_CONFIG_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_i_config_read);
         break;
 
     case TS_L3_R_MEM_DATA_WRITE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_mem_data_write);
         break;
 
     case TS_L3_R_MEM_DATA_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_mem_data_read);
         break;
 
     case TS_L3_R_MEM_DATA_ERASE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_r_mem_data_erase);
         break;
 
     case TS_L3_RANDOM_VALUE_GET:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_random_value_get);
         break;
 
     case TS_L3_ECC_KEY_GENERATE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_generate);
         break;
 
     case TS_L3_ECC_KEY_STORE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_store);
         break;
 
     case TS_L3_ECC_KEY_READ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_read);
         break;
 
     case TS_L3_ECC_KEY_ERASE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecc_key_erase);
         break;
 
     case TS_L3_ECDSA_SIGN:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_ecdsa_sign);
         break;
 
@@ -176,18 +196,22 @@ static ts_bool cmd_l3_exec(void)
         break;
 
     case TS_L3_MCOUNTER_INIT:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mcounter_init);
         break;
 
     case TS_L3_MCOUNTER_UPDATE:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mcounter_update);
         break;
 
     case TS_L3_MCOUNTER_GET:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mcounter_get);
         break;
 
     case TS_L3_MAC_AND_DESTROY:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L3 protocol overlay; handler validates len before field access.
         CMD_L3_EXECUTE(ts_l3_mac_and_destroy);
         break;
 
@@ -195,7 +219,7 @@ static ts_bool cmd_l3_exec(void)
         break;
     }
     // clear possible sensitive data in buffer
-    memset(_result_buffer, 0, sizeof(_result_buffer));
+    cmd_l3_erase();
 
     if (result == TS_L3_RESULT_INVALID_LENGTH)
     {   // invalid command usage cause session close
@@ -208,7 +232,7 @@ static ts_bool cmd_l3_exec(void)
 #undef CMD_L3_EXECUTE
 }
 
-static ts_bool cmd_l3_done(void)
+static TS_CHECK_RETVAL ts_bool cmd_l3_done(void)
 {
     // currently all supported commands are processed online
     return (TS_TRUE);
@@ -227,6 +251,11 @@ void cmd_l3_reset(void)
     // the result stream (if any) is finished/aborted - clear the UI stream flag
     ui_set_stream_active(TS_FALSE);
     // cpb_result_reset();
+}
+
+void cmd_l3_erase(void)
+{
+    memerase_safe(_result_buffer, sizeof(_result_buffer));
 }
 
 ts_l2_result_t cmd_l3_rx(u8 *data, size_t len)
@@ -296,11 +325,9 @@ ts_bool cmd_l3_rx_done(void)
     return TS_FALSE; // some data missing
 }
 
-static ts_bool _send_response(void)
+static TS_CHECK_RETVAL ts_bool _send_response(void)
 {
     msg_t response;
-    u8 *p;
-    size_t l;
     u8 chunk_size = TS_L3_CHUNK_SIZE;
     ts_bool result = TS_FALSE; // TS_TRUE == all done
 
@@ -308,7 +335,7 @@ static ts_bool _send_response(void)
 
     response.hdr = TS_L2_RESP_RES_CONT;
 
-    p = response.data;
+    u8 *p = response.data;
 
     if (_tx_len_req == 0)
     {   // first part of response
@@ -326,7 +353,7 @@ static ts_bool _send_response(void)
         chunk_size -= _L3_SIZE_LEN;
     }
 
-    l = _tx_len_req - _tx_len; // how much data missing to read
+    size_t l = _tx_len_req - _tx_len; // how much data missing to read
 
     // limit to max chunk size
     if (l > chunk_size)
@@ -357,6 +384,12 @@ static ts_bool _send_response(void)
         result = TS_TRUE;
     }
 
+    // _tx_len above has already advanced past this chunk, so a frame msg_tx_send() cannot
+    // queue would leave the cursor ahead of what the RESEND_REQ buffers hold and a later
+    // RESEND_REQ would replay a chunk the host already has. response.len is bounded by
+    // TS_L3_CHUNK_SIZE, so this is unreachable; assert here, at the layer owning the cursor,
+    // rather than in the TX driver, which the alarm path itself has to use.
+    OS_ASSERT(response.len <= TS_L2_MAX_LEN_DATA);
     ui_response_async(&response);
     return result;
 }
@@ -422,10 +455,22 @@ void cmd_l3_task(void)
         if ((_tx_len_req == 0) && (_encrypted == false))
         {   // TX not in progress, first part of data
             // encrypt now (slow for large results; a RESEND_REQ may arrive during this)
-            secchnl_encrypt();
+            
+            // NOTE: cmd_l3_exec() guarantees a result length of 1..SECCHNL_MAX_DATA_LEN,
+            // so a failure here means the length got corrupted - treat it as a fault
+            // and alarm instead of reporting an L2 error (no retry oracle).
+            // Do not turn this into OS_SANITY, it would drop the encryption itself.
+            OS_ASSERT(secchnl_encrypt() == TS_TRUE);
             // encrypt exactly once, even if the send below is deferred - otherwise a
             // later pass would re-enter this branch and double-encrypt (second GCM tag)
             _encrypted = true;
+
+            // The response is ciphertext in the secure channel buffer now and every
+            // chunk (a RESEND_REQ included) is served from there, so the peripheral
+            // memories it was built from can go. This is the earliest safe point: a
+            // result delivered through the CPB result mailbox (see secchnl_cpb_result())
+            // is read out of it by the encryption above, not before.
+            session_clear();
         }
 
         // A new L2 request (e.g. RESEND_REQ) may have started during encryption, or

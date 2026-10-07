@@ -7,12 +7,14 @@ ordt 230321.02
 riscv-toolchain 20220524-1
 openocd v0.11.0
 cmake 3.23.2
+cppcheck 2.20.0
 srecord 1.64
 ts-spect-compiler v0.7
 ts-hw-scripts v0.47
 ts-synthesis-flow v1.6
 ts-latex-lib v0.20
-ts-python-env 0.6
+ts-python-env 2.0
+ruby 4.0.5
 
 tve 1.7
 

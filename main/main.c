@@ -27,15 +27,17 @@
 #include "prng.h"
 #include "ptrng.h"
 #include "otp.h"
-#include "pwr.h"
 #include "shm.h"
+#include "sleep.h"
 #include "spi.h"
 #include "sec_cntr.h"
 #include "sec_cntr_regs.h"
-#include "soc_ctrl.h"
+#include "ts_rd_bool.h"
 #include "edb.h"
 #include "kdb_config.h"
 #include "session.h"
+#include "util.h"
+#include "arch.h"
 
 LOG_DEF("MAIN");
 
@@ -56,12 +58,18 @@ enum {
   #error "unknown CSP version"
 #endif
 
-static ts_bool _sleep_rq;      /**< request to enter sleep mode */
-static ts_bool _deep_sleep_rq; /**< request to enter deep sleep mode */
-static ts_bool _main_reboot;   /**< request to reboot */
-static ts_bool _set_alarm;     /**< request to enter alarm mode */
+typedef struct {
+    volatile ts_rd_bool alarm_detected; /**< request to enter alarm mode */
+    ts_bool sleep_rq;                   /**< request to enter sleep mode */
+    ts_bool deep_sleep_rq;              /**< request to enter deep sleep mode */
+    ts_bool do_reboot;                  /**< request to reboot */
+    ts_bool debug_out_enabled;
+} main_state_t;
 
-static ts_bool _debug_out_enabled;
+static main_state_t _state;
+
+/** @brief Exclusive end of the stack, provided by the linker script. */
+extern u32 __stack_top[];
 
 /**
  * @brief Entropy Distribution Block configuration
@@ -90,10 +98,9 @@ static void _sec_cntr_configure_workaround(void )
 #define _INT_MASK  (SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_UNDERVOLTAGE_N \
                   | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE | SEC_CNTR_ALM_CHNL_VOLT_MON_OVERVOLTAGE_N)
 
-    u32 int_en;
     // backup SEC_CNTR_INT_ENA_* 
     // NOTE: we dont mind the SEC_CNTR_INT_ENA_*_2_ADDR registers, the VM is in low part
-    int_en  = _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_A_1_ADDR);
+    u32 int_en = _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_A_1_ADDR);
     int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_B_1_ADDR);
     int_en |= _SEC_CNTR_REG_READ(SEC_CNTR_INT_ENA_C_1_ADDR);
 
@@ -108,7 +115,9 @@ static void _sec_cntr_configure_workaround(void )
 
     // clear alarm if present
     if (sec_cntr_get_alarms() & _INT_MASK)
+    {
         sec_cntr_clr_alarms(_INT_MASK);
+    }
     
     // re-enable VM/SM channel (according to previous state)
     _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_A_1_ADDR, int_en);
@@ -116,16 +125,26 @@ static void _sec_cntr_configure_workaround(void )
     _SEC_CNTR_REG_WRITE(SEC_CNTR_INT_ENA_C_1_ADDR, int_en);
 }
 
-static ts_bool _ui_rx_callback(msg_t *msg)
+static void _ui_rx_callback(msg_t *msg)
 {
 
 #define CMD_EXECUTE(name) \
     do {                  \
-        if ((ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len)) < TS_RESULT_OK) \
-            goto err;     \
+        _Static_assert(TS_L2_MAX_LEN_DATA >= sizeof(name##_output_t), "response.data too small"); \
+        ts_result = name((name##_output_t *)response.data, (name##_input_t *)msg->data, msg->len); \
+        if (ts_result < TS_RESULT_OK) { \
+            goto err;                   \
+        }                               \
     } while (0);
 
-    msg_t response;
+    // static on purpose: on the stack this buffer sits directly below our own saved ra, so a
+    // handler overrun would be an adjacent return-address overwrite (no -fstack-protector, no
+    // stack guard - see the TODO in linker_script_ram.ld). In .bss the nearest live frame is
+    // the whole rest of .bss plus the unused DRAM gap away. cmd_l3 keeps its _result_buffer
+    // static for the same reason. Not reentrant-safe, which is fine - the only caller is
+    // ui_task() in the main loop. NOTE: this does not prevent an overrun, it only keeps it
+    // away from the return path; the bounds in the handlers are what prevent it.
+    static msg_t response;
     ts_l2_result_t ts_result = TS_RESULT_FAILED; // command processing internal result
 
     if (msg->hdr != TS_L2_GET_LOG_REQ)
@@ -140,38 +159,46 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     switch (msg->hdr)
     {
     case TS_L2_GET_INFO_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_get_info_req);
         break;
 
     case TS_L2_HANDSHAKE_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_handshake_req);
         break;
 
     case TS_L2_ENCRYPTED_CMD_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_encrypted_cmd_req);
         break;
 
     case TS_L2_ENCRYPTED_SESSION_ABT_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_encrypted_session_abt_req);
         break;
 
     case TS_L2_RESEND_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_resend_req);
-        return (TS_TRUE);
+        return; // ts_l2_resend_req() re-sent the retained response itself
 
     case TS_L2_SLEEP_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_sleep_req);
         break;
 
     case TS_L2_STARTUP_REQ:
+        // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
         CMD_EXECUTE(ts_l2_startup_req);
         break;
 
         
 #if (TS_LOG_SPI == 1)
     case TS_L2_GET_LOG_REQ:
-        if (_debug_out_enabled == TS_TRUE)
+        if (_state.debug_out_enabled == TS_TRUE)
         {
+            // codechecker_suppress [alpha.core.CastToStruct] Intentional packed L2 protocol overlay; handler validates msg->len before field access.
             CMD_EXECUTE(ts_l2_get_log_req);
         }
         else
@@ -185,11 +212,15 @@ static ts_bool _ui_rx_callback(msg_t *msg)
     default:
         response.hdr = TS_L2_RESP_UNKNOWN_REQ;
         ui_response(&response);
-        return TS_FALSE;
+        return;
     }
+    // ts_result is the payload length claimed by the handler. Above the limit the handler is
+    // broken: it either overflowed response.data, or claims bytes it never wrote (which would
+    // ship buffer content to the host). The (u8) cast below turns both into a plausible length.
+    OS_ASSERT(ts_result <= TS_L2_MAX_LEN_DATA);
     response.len = (u8)ts_result;
     ui_response(&response);
-    return TS_TRUE;
+    return;
 
 err:
     // in case of error ts_result contains negative error code (instead of length)
@@ -197,7 +228,6 @@ err:
     LOG_DEBUG("rsp=%x", response.hdr);
     response.len = 0;
     ui_response(&response);
-    return TS_FALSE;
 #undef CMD_EXECUTE
 }
 
@@ -206,7 +236,7 @@ err:
  * @returns TS_TRUE - If the cfg_item bitfield is non-zero
  *          TS_FALSE - If the cfg_item bitfield is zero
  */
-static ts_bool _get_cfg_debug_bit(u32 cfg_item)
+static TS_CHECK_RETVAL ts_bool _get_cfg_debug_bit(u32 cfg_item)
 {
     return (cfg_get_bit(BOOTLOADER_CO_CFG_DEBUG_ADDR, cfg_item));
 }
@@ -214,11 +244,16 @@ static ts_bool _get_cfg_debug_bit(u32 cfg_item)
 /**
  * @brief Seed the fast RNG using true random value
  */
+/**
+ * @brief Seed the fast pseudo RNG using random value from PTRNG1.
+ * @warning If reading from PTRNG fails, alarm is entered.
+ *
+ */
 static void _prng_seed(void)
 {
-    u32 rnd;
+    u32 rnd = 0;
     ptrng_wakeup(PTRNG1);
-    ptrng_read(PTRNG1, (u8 *)&rnd, sizeof(rnd));
+    OS_ASSERT(ptrng_read(PTRNG1, (u8 *)&rnd, sizeof(rnd)) == TS_TRUE);
     ptrng_suspend(PTRNG1);
     prng_seed(rnd);
 }
@@ -268,104 +303,96 @@ static void _iconfig_health_check(void)
 void main_sleep_rq(void)
 {   // request for sleep mode
     // postpone the sleep until response correctly sent
-    _sleep_rq = TS_TRUE;
-    
-    // sleep request was send using L2, so we can close session immediately
-    session_close();
+    _state.sleep_rq = TS_TRUE;
 }
 
 #if DEEP_SLEEP_ENABLE == 1
 void main_deep_sleep_rq(void)
 {   // request for deep-sleep mode
     // postpone the sleep until response correctly sent
-    _deep_sleep_rq = TS_TRUE;
+    _state.deep_sleep_rq = TS_TRUE;
 
     // deep-sleep request was send using L2, so we can close session immediately
     session_close();
 }
 #endif // DEEP_SLEEP_ENABLE
 
-static void _sleep_now(void)
+/**
+ * @brief Erases the stack of the interrupted code and halts the CPU.
+ *
+ * The stack grows downwards, so the frames of the interrupted code sit between
+ * @p from and @c __stack_top. None of them ever resumes, because this function does
+ * not return, and they may still hold plaintext which no other erase covers. The
+ * prime example is the SCB handshake context: an alarm entered from inside
+ * secchnl_handshake() (i.e. from a failed OS_ASSERT or an SCB timeout) skips its
+ * memerase_safe() call and leaves the X25519 shared secret on the stack.
+ *
+ * memerase_safe() cannot fail here: prng_read() reports an unseeded PRNG instead of
+ * asserting, and the erase then falls back to zeros. So an alarm entered before
+ * prng_seed() erases the stack just as well, it only uses a weaker fill pattern.
+ *
+ * @param from Lowest address to erase, the stack pointer of the caller. Taking it
+ *             there - instead of reading 'sp' here - puts the frame of this function,
+ *             the frames of everything it calls and the frames of any interrupt below
+ *             @p from, so the erase cannot touch the stack in use. The SPI TX ISR,
+ *             which is still sending the alarm response, runs there too.
+ *
+ * @warning Must be the last thing os_alarm() does: the erase covers the frame of
+ *          os_alarm() itself from @p from up, so neither os_alarm() nor an
+ *          interrupted ISR can return afterwards.
+ * @note The CPU registers are erased at the very end, in the halt loop - neither
+ *       erase-on-return nor the stack erase covers those.
+ *
+ * @warning 'noinline' is required, not cosmetic. It keeps this function in a frame of
+ *          its own below @p from, together with everything the erase needs - LTO
+ *          inlines memerase_safe() in here, which spills its working value to that
+ *          frame. Inlined into os_alarm(), those spill slots would land inside the
+ *          erased region and the loop would overwrite its own state.
+ */
+__attribute__((noreturn, noinline)) static void _stack_erase_and_halt(uintptr_t from)
 {
-    soc_ctrl_sleep_prepare();
-    // now we have disabled SPI ISR
-    if (ui_done() != TS_TRUE)
-    {   // something happen on SPI recently, dont enter sleep mode
-        return;
-    }
-    soc_ctrl_sleep_enter();
-}
+    memerase_safe((void *)from, (size_t)((uintptr_t)__stack_top - from));
 
-void main_sleep(void)
-{
-    LOG_DEBUG("enter sleep");
-
-    session_close(); 
-
-    // suspend all modules which may not be already suspended
-    ptrng_suspend(PTRNG0);
-    session_suspend();
-    otp_suspend();
-    flash_suspend();
-    pwr_suspend();
-
-    // enter sleep mode until SS interrupt
-    _sleep_now();
-    // here it continues after interrupt request from SS, but ISR is now disabled
-    _sleep_rq = TS_FALSE;
-
-    LOG_DEBUG("wakeup");
-
-    pwr_wakeup();
-    flash_wakeup();
-    otp_wakeup();
-
-    // reenable ISRs disabled in soc_ctrl_sleep_prepare()
-    soc_ctrl_sleep_leave();
-    // here it continues after SS ISR finished
-}
-
-void main_soft_sleep(void)
-{
-    otp_suspend();
-
-    _sleep_now();
-
-    otp_wakeup();
-    soc_ctrl_sleep_leave();
-}
-
-
-#if DEEP_SLEEP_ENABLE == 1
-void main_deep_sleep(void)
-{   // deep-sleep now    
-    // suspend all modules as in sleep
-    session_close(); 
-    session_suspend();
-    otp_suspend();
-    flash_suspend();
-
-    LOG_DEBUG("enter deep sleep");
-
-    // stop all clocks and minimize power consumption
-    // NOTE: wake-up possible only by system reset, no any memory retention
-    os_power_off();
+    // Erase what is left of the interrupted code in the registers and halt. Registers
+    // are covered by neither erase-on-return nor the stack erase above: the callee-saved
+    // ones survive for as long as nothing happens to overwrite them.
     //
-    LOG_ERROR("deep sleep failed");
-    // os_reset();
-    _deep_sleep_rq = TS_FALSE;  // in case wake-up happen, switch off deep sleep request
+    // The clear sits inside the loop, so anything an interrupt handler or the compiler
+    // puts back into a register is erased again on the next pass, and the only code
+    // following it is the loop itself, which needs no register value.
+    //
+    // NOTE: no clobber list on purpose - declaring the registers as clobbered makes the
+    //       compiler save them to the stack before the block runs, which copies out the
+    //       very values being erased into memory the alarm path does not erase.
+    // NOTE: x0 is hardwired to zero, so there is nothing to clear and it is the source of
+    //       the zeros. x2 (sp) is KEPT, so an interrupt still has a stack - the SPI TX
+    //       interrupt is what sends the alarm response. x3 (gp) and x4 (tp) are cleared
+    //       as well, this FW never sets them up (see crt.s) and generates no gp-relative
+    //       accesses.
+    // NOTE: ARCH_SECURE_LOOP() hides the endless loop from the compiler, so the
+    //       'noreturn' promise has to be restated below.
+    ARCH_SECURE_LOOP(
+        __asm__ volatile (
+            "mv x1, x0 \n mv x3, x0 \n mv x4, x0 \n mv x5, x0 \n mv x6, x0 \n"
+            "mv x7, x0 \n mv x8, x0 \n mv x9, x0 \n mv x10, x0 \n mv x11, x0 \n"
+            "mv x12, x0 \n mv x13, x0 \n mv x14, x0 \n mv x15, x0 \n mv x16, x0 \n"
+            "mv x17, x0 \n mv x18, x0 \n mv x19, x0 \n mv x20, x0 \n mv x21, x0 \n"
+            "mv x22, x0 \n mv x23, x0 \n mv x24, x0 \n mv x25, x0 \n mv x26, x0 \n"
+            "mv x27, x0 \n mv x28, x0 \n mv x29, x0 \n mv x30, x0 \n mv x31, x0 \n"
+            : : : "memory");
+        os_sleep());
+    __builtin_unreachable();
 }
-#endif // DEEP_SLEEP_ENABLE == 1
 
-void os_alarm(void)
+__attribute__((noreturn)) void os_alarm(void)
 {   // reimplemented __WEAK dummy function from os.c
-    void *return_address;
+    void *return_address = NULL;
     // Move the value of register "ra" (return address) to return_address
-    asm ("mv %0, ra" : "=r" (return_address) : : "memory");
+    ARCH_READ_RETURN_ADDRESS(return_address);
     LOG_ERROR_NUM(_MAIN_ERR_ALARM + (u32)return_address);
 
 #if TS_LOG_SPI
-    if (_debug_out_enabled == TS_TRUE)
+    if (_state.debug_out_enabled == TS_TRUE)
     {
         ui_init(&_ui_rx_callback); // to be able fetch messages in early alarm case
         debug_crop(TS_L2_MAX_LEN_DATA);
@@ -373,7 +400,7 @@ void os_alarm(void)
         msg_t response;
         msg_clear(&response);
         response.hdr = TS_L2_RESP_GEN_ERR;
-        response.len = (u8)debug_fetch(response.data, TS_L2_MAX_LEN_DATA);
+        response.len = (u8)debug_fetch(response.data, sizeof(response.data));
         ui_response(&response);
     }
 #endif // TS_LOG_SPI
@@ -384,26 +411,34 @@ void os_alarm(void)
     // disable SPI receiving to keep debug message data in TX fifo
     spi_rx_disable();
 
-    // close session and erase all sensitive data
-    session_close();
+    // Invalidate the session and erase the sensitive data in the peripherals and in
+    // CPU DRAM.
+    // NOTE: one-way, the peripherals are left reset and uninitialized. The stack is not
+    // erased here - it stays usable until _stack_erase_and_halt() below.
+    session_erase();
 
-    while (1)
-    {
-        os_sleep();
-    }
+    // The erase starts at the stack pointer of this frame, so the frame of
+    // _stack_erase_and_halt() and everything below it stays out of the erased region.
+    uintptr_t sp = 0;
+    ARCH_READ_STACK_POINTER(sp);
+
+    // NOTE: never returns, erases the stack of the interrupted code and halts
+    _stack_erase_and_halt(sp);
 }
 
 void os_alarm_isr(void)
 {   // reimplemented __WEAK dummy function from os.c
     spi_set_chip_status(TS_CHIP_ST_ALARM);
-    _set_alarm = TS_TRUE;
+    _state.alarm_detected = TS_RD_TRUE;
     // NOTE: to have debug messages working, we cant enter dead loop and issue the ISR never ends
 }
 
 void main_reboot_rq(u32 cmd)
 {
-    shm_set(SHM_OFFSET_STATE_COMMAND, cmd);
-    _main_reboot = TS_TRUE;
+    // shm_set() can only fail on bad offset argument, but the currently passed offset is guaranteed to pass.
+    // WARNING: if SHM_OFFSET_STATE_COMMAND changes, verify it still can't fail.
+    TS_IGNORE_RESULT(shm_set(SHM_OFFSET_STATE_COMMAND, cmd));
+    _state.do_reboot = TS_TRUE;
 }
 
 /** 
@@ -412,14 +447,18 @@ void main_reboot_rq(u32 cmd)
 
 int main(void)
 {
-    _set_alarm = TS_FALSE;
-    _main_reboot = TS_FALSE;
-    _sleep_rq = TS_FALSE;
-    _deep_sleep_rq = TS_FALSE;
-    _debug_out_enabled = TS_FALSE;
+    _state.alarm_detected = TS_RD_FALSE;
+    _state.do_reboot = TS_FALSE;
+    _state.sleep_rq = TS_FALSE;
+    _state.deep_sleep_rq = TS_FALSE;
+    _state.debug_out_enabled = TS_FALSE;
     // NOTE: we init static variables here, because our crt.s does not use init table
     //       the reason is memory usege optimization
     
+    // Clear CHIP_STATUS[START] previously set by bootloader.
+    // spi_ll_init() is not needed, as it was called by bootloader.
+    spi_set_chip_status(TS_CHIP_ST_IDLE);
+
     os_init();
 
     if (shm_ok() != TS_TRUE)
@@ -429,11 +468,10 @@ int main(void)
         goto alarm_loop;
     }
 
-    _debug_out_enabled = _get_cfg_debug_bit(BOOTLOADER_CO_CFG_DEBUG_FW_LOG_EN_MASK);
+    _state.debug_out_enabled = _get_cfg_debug_bit(BOOTLOADER_CO_CFG_DEBUG_FW_LOG_EN_MASK);
 
     _sec_cntr_configure_workaround();
-    
-    ui_init(&_ui_rx_callback);
+    sec_cntr_init_app();
 
     LOG_DEBUG("start, v: %x", shm_read(SHM_CPU_FW_VERSION));
 
@@ -459,10 +497,10 @@ int main(void)
     macandd_init();
 
     mcounter_main_init();
-    cmd_l3_init();
+    OS_ASSERT(cmd_l3_init() == TS_TRUE);
     // NOTE: we dont init PUF which was initialized by bootloader
 
-    spi_set_chip_status(TS_CHIP_ST_IDLE);
+    ui_init(&_ui_rx_callback); // This also makes the chip ready.
 
     while (1)
     {   // main application loop
@@ -474,32 +512,46 @@ int main(void)
             if (ui_done() == TS_TRUE)
             {   // response already read by MCU
                 // process asynchronous commands
-                if (_main_reboot == TS_TRUE)
+                if (_state.do_reboot == TS_TRUE)
                 {   // there may be last one byte unread (which is already in SPI TX register)
                     // so wait until CSN goes UP 
                     // NOTE: We dont allow main loop to continue, because quick CSN UP & DOWN may be not recognized
                     while (spi_idle() != TS_TRUE)
                     {   // busy loop to have fast response
                     }
+                    session_close();
                     os_reset();
                 }
             #if DEEP_SLEEP_ENABLE
-                if (_deep_sleep_rq == TS_TRUE)
+                if (_state.deep_sleep_rq == TS_TRUE)
                 {
                     while (spi_idle() != TS_TRUE)
                     {
                     }
-                    main_deep_sleep();
+                    // NOTE: sleep_deep() never returns, wake-up is by system reset
+                    sleep_deep();
                 }
             #endif // DEEP_SLEEP_ENABLE
 
-                if (_sleep_rq == TS_TRUE)
+                if (spi_idle() != TS_TRUE)
+                {   // A host transfer is in progress, so soc_ctrl_sleep_enter() would refuse to
+                    // stop the oscillator anyway. Bail out before the sleep prologue, so we dont
+                    // suspend OTP and reset the frequency monitor only to undo it on the same
+                    // pass. os_sleep() keeps the clocks and the SPI ISR running, and the system
+                    // timer bounds the wait. A pending sleep_rq is kept for a later pass.
+                    // NOTE: this is only an optimization. The guard which prevents stopping the
+                    //       oscillator with a deferred STATUS[NREQN] clear pending is in
+                    //       soc_ctrl_sleep_enter() - do not remove that one. (ETR01FW-265)
+                    os_sleep();
+                }
+                else if (_state.sleep_rq == TS_TRUE)
                 {
-                    main_sleep();
+                    sleep_normal();
+                    _state.sleep_rq = TS_FALSE;
                 }
                 else
                 {
-                    main_soft_sleep();
+                    sleep_soft();
                 }
             }
             else
@@ -508,8 +560,21 @@ int main(void)
             }
         }
 
-        if (_set_alarm != TS_FALSE)
+        if (_state.alarm_detected.w1 != TS_RD_FALSE.w1)
+        {
             break;
+        }
+        if (_state.alarm_detected.w2 != TS_RD_FALSE.w2)
+        {
+            break;
+        }
+        if (sec_cntr_get_active_alarms())
+        {   // Under normal conditions a sec_cntr alarm raises an IRQ, whose handler calls
+            // os_alarm_isr() -> sets _state.alarm_detected, so it is normally caught by the
+            // checks above. This directly polls the latched HW alarm status as an independent,
+            // redundant path hardening against FI (skipped ISR / corrupted flag).
+            break;
+        }
     }
 
 alarm_loop:

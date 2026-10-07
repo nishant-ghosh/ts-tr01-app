@@ -38,7 +38,7 @@ LOG_DEF("L3");
 #define _R_MEM_FLASH_ADDRESS(slot) (LAYOUT_FLASH_ADDR_USER_DATA + ((slot) << 9))
 #define _R_MEM_DATA_OFFSET offsetof(ts_l3_r_mem_data_write_input_t, data)
 
-static ts_bool _co_address_valid(u16 address)
+static TS_CHECK_RETVAL ts_bool _co_address_valid(u16 address)
 {
     if ((address & 0x3) // not u32 aligned
      || (address >= LAYOUT_FLASH_SIZE_R_CONFIG))
@@ -49,10 +49,17 @@ static ts_bool _co_address_valid(u16 address)
     return TS_TRUE;
 }
 
+/**
+ * @brief Wakes up PTRNG, reads `n` random bytes and suspends it.
+ * @warning If reading from PTRNG fails, alarm is entered.
+ * 
+ * @param dest Buffer for random data
+ * @param n Number of random bytes to read
+ */
 static void _rng_read(u8 *dest, size_t n)
 {
     ptrng_wakeup(PTRNG1);
-    ptrng_read(PTRNG1, dest, n);
+    OS_ASSERT(ptrng_read(PTRNG1, dest, n) == TS_TRUE);
     ptrng_suspend(PTRNG1);
 }
 
@@ -65,7 +72,10 @@ ts_l3_result_t ts_l3_ping(ts_l3_ping_output_t *output, ts_l3_ping_input_t *input
         return TS_L3_RESULT_INVALID_LENGTH;
     }
     // just return the same as input
-    secchnl_result_data((u8 *)input, input_len);
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN. input_len is bounded by
+    // sizeof(*input) above, so the static assert rules the failure out at compile time.
+    _Static_assert(sizeof(*input) <= SECCHNL_MAX_DATA_LEN, "ping input exceeds L3 data buffer");
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)input, input_len));
     return TS_L3_RESULT_OK;
 }
 
@@ -78,10 +88,7 @@ ts_l3_result_t ts_l3_pairing_key_write(ts_l3_pairing_key_write_output_t *output,
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    if (input->slot >= LAYOUT_OTP_S_H_PUB_SLOTS)
-    {
-        return TS_L3_RESULT_INVALID_PARAMETER;
-    }
+
     if (pairing_key_state(input->slot) != TS_L3_RESULT_SLOT_EMPTY)
     {
         return TS_L3_RESULT_FAILED;
@@ -95,10 +102,7 @@ ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, t
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    if (input->slot >= LAYOUT_OTP_S_H_PUB_SLOTS)
-    {
-        return TS_L3_RESULT_INVALID_PARAMETER;
-    }
+
     u8 result = pairing_key_state(input->slot);
     if (result != TS_L3_RESULT_OK)
     {
@@ -106,7 +110,9 @@ ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, t
     }
     pairing_key_read(output->s_hipub, input->slot);
 
-    secchnl_result_data((u8 *)output, sizeof(*output));
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN, ruled out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
 
@@ -117,18 +123,15 @@ ts_l3_result_t ts_l3_pairing_key_invalidate(ts_l3_pairing_key_invalidate_output_
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
-    if (input->slot >= LAYOUT_OTP_S_H_PUB_SLOTS)
+
+    u8 pkey_state = pairing_key_state(input->slot);
+    if (pkey_state == TS_L3_RESULT_SLOT_INVALID)
     {
-        return TS_L3_RESULT_INVALID_PARAMETER;
-    }
-    switch (pairing_key_state(input->slot))
-    {
-    case TS_L3_RESULT_SLOT_INVALID:
         return TS_L3_RESULT_OK; // already invalidated
-    case TS_L3_RESULT_SLOT_EMPTY:
-        return TS_L3_RESULT_FAILED; // slot is empty, refuse to invalidate
-    default:
-        break;
+    }
+    if (pkey_state != TS_L3_RESULT_OK)
+    {   // empty slot, slot out of range, or anything else - refuse to invalidate
+        return TS_L3_RESULT_FAILED;
     }
 
     return (pairing_key_invalidate(input->slot) == TS_TRUE) ? TS_L3_RESULT_OK : TS_L3_RESULT_HARDWARE_FAIL;
@@ -168,7 +171,9 @@ ts_l3_result_t ts_l3_r_config_read(ts_l3_r_config_read_output_t *output, ts_l3_r
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
     output->value = flash_read_word(LAYOUT_FLASH_ADDR_R_CONFIG + input->address);
-    secchnl_result_data((u8 *)output, sizeof(*output));
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN, ruled out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
 
@@ -210,7 +215,9 @@ ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i
         return TS_L3_RESULT_INVALID_PARAMETER;
     }
     output->value = iconfig_read_word(input->address);
-    secchnl_result_data((u8 *)output, sizeof(*output));
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN, ruled out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
     return TS_L3_RESULT_OK;
 }
 
@@ -218,8 +225,13 @@ ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i
 ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, ts_l3_r_mem_data_write_input_t *input, ts_l3_len_t input_len)
 {
     _UNUSED(output);
-    ts_bool result;
     u8 nonce[FLASH_NONCE_SIZE];
+
+    // The largest payload this handler can pass to the driver is
+    // sizeof(*input) - _R_MEM_DATA_OFFSET; the generated API header and the driver limit are
+    // independent definitions, so tie them together at compile time rather than by hand.
+    _Static_assert(sizeof(input->data) <= FLASH_MAX_ENCRYPTED_PAYLOAD,
+                   "R_Mem write payload exceeds the encrypted-sector limit");
 
     if ((input_len > sizeof(*input)) || (input_len < (_R_MEM_DATA_OFFSET+1)))
     {
@@ -240,7 +252,7 @@ ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, t
     _rng_read(nonce, sizeof(nonce));
 
     puf_wakeup();
-    result = flash_write_sector_enc(_R_MEM_FLASH_ADDRESS(input->udata_slot), input->data, input_len-_R_MEM_DATA_OFFSET, nonce);
+    ts_bool result = flash_write_sector_enc(_R_MEM_FLASH_ADDRESS(input->udata_slot), input->data, input_len-_R_MEM_DATA_OFFSET, nonce);
     puf_suspend();
 
     // NOTE: we dont handle TS_L3_RESULT_SLOT_EXPIRED, there is no way how to do that
@@ -259,15 +271,28 @@ ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_
     }
     _LOG_DEBUG("RD: %d", input->udata_slot);
 
+    // Mirror of the assert in ts_l3_r_mem_data_write(): this buffer is large enough for the
+    // biggest payload a sector can hold, so flash_read_sector_enc() never has to truncate for
+    // this caller and the length it returns is always the full stored payload.
+    _Static_assert(sizeof(output->data) >= FLASH_MAX_ENCRYPTED_PAYLOAD,
+                   "R_Mem read buffer smaller than the encrypted-sector limit");
+
     flash_flush_rambuf();
 
     puf_wakeup();
-    size_t len = flash_read_sector_enc(output->data, _R_MEM_FLASH_ADDRESS(input->udata_slot));
+    size_t len = flash_read_sector_enc(output->data, sizeof(output->data), _R_MEM_FLASH_ADDRESS(input->udata_slot));
     // NOTE: zero length is valid number, it means empty slot
     puf_suspend();
 
+    // flash_read_sector_enc() clamps its copy to the dest_size passed above, so 'len' cannot
+    // exceed sizeof(output->data) - this OS_ASSERT is an FI backstop on a value crossing a
+    // module boundary, not a bound the logic depends on.
     OS_ASSERT(len<=sizeof(output->data));
-    secchnl_result_data((u8 *)output, offsetof(typeof(*output), data) + len);
+    // Given that clamp, the result length is at most offsetof(data) + sizeof(output->data)
+    // == sizeof(*output), so this assert rules out the only failure mode of
+    // secchnl_result_data() and is what justifies ignoring its return value.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, offsetof(typeof(*output), data) + len));
     return TS_L3_RESULT_OK;
 }
 
@@ -301,19 +326,20 @@ ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, t
     }
     _rng_read((u8 *)output->random_data, n);
 
-    secchnl_result_data((u8 *)output,  offsetof(typeof(*output), random_data) + n);
+    // The only failure mode is len > SECCHNL_MAX_DATA_LEN. The check of n above bounds the
+    // result length by sizeof(*output), so the static assert rules it out at compile time.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
+    TS_IGNORE_RESULT(secchnl_result_data((u8 *)output,  offsetof(typeof(*output), random_data) + n));
     return TS_L3_RESULT_OK;
 }
 
-static ts_bool _spect_ecc_task(u8 op, int size)
+static TS_CHECK_RETVAL ts_bool _spect_ecc_task(u8 op, int size)
 {
-    ts_bool result;
-
     // for ECC operations we need to enable PUF and SPECT
     spect_wakeup();
     puf_wakeup();
 
-    result = spect_cpb_op_task(op, size);
+    ts_bool result = spect_cpb_op_task(op, size);
 
     puf_suspend();
     // NOTE: dont suspend SPECT here, we need to read result later 
@@ -449,6 +475,15 @@ ts_l3_result_t ts_l3_mcounter_init(ts_l3_mcounter_init_output_t *output, ts_l3_m
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
+    // Defence in depth - this should be unreachable. The CPB checks the index at its full
+    // u16 width before the command is handed over to FW and answers UNAUTHORIZED if it is
+    // out of range. The check is kept because mcounter_id_t is u8: should the command ever
+    // reach us unchecked, the cast below would truncate and e.g. 0x0100 would silently
+    // address counter 0 instead of being rejected.
+    if (input->mcounter_index > MCOUNTER_ID_MAX)
+    {
+        return TS_L3_RESULT_INVALID_PARAMETER;
+    }
     if (mcounter_init((mcounter_id_t)input->mcounter_index,  input->mcounter_val) != MCOUNTER_OK)
     {
         return TS_L3_RESULT_FAILED;
@@ -462,6 +497,15 @@ ts_l3_result_t ts_l3_mcounter_update(ts_l3_mcounter_update_output_t *output, ts_
     if (input_len != sizeof(*input))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
+    }
+    // Defence in depth - this should be unreachable. The CPB checks the index at its full
+    // u16 width before the command is handed over to FW and answers UNAUTHORIZED if it is
+    // out of range. The check is kept because mcounter_id_t is u8: should the command ever
+    // reach us unchecked, the cast below would truncate and e.g. 0x0100 would silently
+    // address counter 0 instead of being rejected.
+    if (input->mcounter_index > MCOUNTER_ID_MAX)
+    {
+        return TS_L3_RESULT_INVALID_PARAMETER;
     }
     switch (mcounter_update((mcounter_id_t)input->mcounter_index))
     {
@@ -484,10 +528,22 @@ ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mco
     {
         return TS_L3_RESULT_INVALID_LENGTH;
     }
+    // Defence in depth - this should be unreachable. The CPB checks the index at its full
+    // u16 width before the command is handed over to FW and answers UNAUTHORIZED if it is
+    // out of range. The check is kept because mcounter_id_t is u8: should the command ever
+    // reach us unchecked, the cast below would truncate and e.g. 0x0100 would silently
+    // address counter 0 instead of being rejected.
+    if (input->mcounter_index > MCOUNTER_ID_MAX)
+    {
+        return TS_L3_RESULT_INVALID_PARAMETER;
+    }
+    // The only failure mode of secchnl_result_data() below is len > SECCHNL_MAX_DATA_LEN,
+    // ruled out at compile time. Declared here, a label cannot be followed by a declaration.
+    _Static_assert(sizeof(*output) <= SECCHNL_MAX_DATA_LEN, "output exceeds L3 data buffer");
     switch (mcounter_get((u8 *)&(output->mcounter_val), (mcounter_id_t)input->mcounter_index))
     {
     case MCOUNTER_OK:
-        secchnl_result_data((u8 *)output, sizeof(*output));
+        TS_IGNORE_RESULT(secchnl_result_data((u8 *)output, sizeof(*output)));
         return TS_L3_RESULT_OK;
     case MCOUNTER_COUNTER_INVALID:
         return TS_L3_RESULT_COUNTER_INVALID;
@@ -504,8 +560,6 @@ ts_l3_result_t ts_l3_mac_and_destroy(ts_l3_mac_and_destroy_output_t *output, ts_
     _UNUSED(input); // input is here unused, because data already prepared in CPB buffer
     _UNUSED(output);
 
-    ts_bool result;
-
     if (input_len != sizeof(*input))
     {
         return TS_L3_RESULT_INVALID_LENGTH;
@@ -514,7 +568,7 @@ ts_l3_result_t ts_l3_mac_and_destroy(ts_l3_mac_and_destroy_output_t *output, ts_
     macandd_wakeup();
 
     puf_wakeup();
-    result = macandd_exec();
+    ts_bool result = macandd_exec();
     macandd_suspend();
     puf_suspend();
 

@@ -34,7 +34,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_ping_input_t;
 
-ts_l3_result_t ts_l3_ping(ts_l3_ping_output_t *output, ts_l3_ping_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_ping(ts_l3_ping_output_t *output, ts_l3_ping_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /****************************** Pairing_Key_Write ******************************
  * Command to write the X25519 public key to a Pairing Key slot.
@@ -67,7 +67,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_pairing_key_write_input_t;
 
-ts_l3_result_t ts_l3_pairing_key_write(ts_l3_pairing_key_write_output_t *output, ts_l3_pairing_key_write_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_pairing_key_write(ts_l3_pairing_key_write_output_t *output, ts_l3_pairing_key_write_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* Pairing_Key_Read ******************************
  * Command to read the X25519 public key from a Pairing Key slot.
@@ -100,7 +100,7 @@ typedef struct {
     # define TS_L3_PAIRING_KEY_READ_SLOT_PAIRING_KEY_SLOT_3 3 // Corresponds to $S_{H3Pub}$.
 } __attribute__((__packed__)) ts_l3_pairing_key_read_input_t;
 
-ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, ts_l3_pairing_key_read_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_pairing_key_read(ts_l3_pairing_key_read_output_t *output, ts_l3_pairing_key_read_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /**************************** Pairing_Key_Invalidate ***************************
  * Command to invalidate the X25519 public key in a Pairing Key slot.
@@ -125,7 +125,7 @@ typedef struct {
     # define TS_L3_PAIRING_KEY_INVALIDATE_SLOT_PAIRING_KEY_SLOT_3 3 // Corresponds to $S_{H3Pub}$.
 } __attribute__((__packed__)) ts_l3_pairing_key_invalidate_input_t;
 
-ts_l3_result_t ts_l3_pairing_key_invalidate(ts_l3_pairing_key_invalidate_output_t *output, ts_l3_pairing_key_invalidate_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_pairing_key_invalidate(ts_l3_pairing_key_invalidate_output_t *output, ts_l3_pairing_key_invalidate_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** R_Config_Write *******************************
  * Command to write a single CO to R-Config.
@@ -154,7 +154,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_r_config_write_input_t;
 
-ts_l3_result_t ts_l3_r_config_write(ts_l3_r_config_write_output_t *output, ts_l3_r_config_write_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_r_config_write(ts_l3_r_config_write_output_t *output, ts_l3_r_config_write_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** R_Config_Read ********************************
  * Command to read a single CO from R-Config.
@@ -183,7 +183,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_r_config_read_input_t;
 
-ts_l3_result_t ts_l3_r_config_read(ts_l3_r_config_read_output_t *output, ts_l3_r_config_read_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_r_config_read(ts_l3_r_config_read_output_t *output, ts_l3_r_config_read_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** R_Config_Erase *******************************
  * Command to erase the whole R-Config (convert the bits of all CO to 1).
@@ -200,7 +200,7 @@ typedef struct {
     u8 command; // Command Identifier
 } __attribute__((__packed__)) ts_l3_r_config_erase_input_t;
 
-ts_l3_result_t ts_l3_r_config_erase(ts_l3_r_config_erase_output_t *output, ts_l3_r_config_erase_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_r_config_erase(ts_l3_r_config_erase_output_t *output, ts_l3_r_config_erase_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** I_Config_Write *******************************
  * Command to write a single bit of CO (from I-Config) from 1 to 0.
@@ -225,7 +225,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_i_config_write_input_t;
 
-ts_l3_result_t ts_l3_i_config_write(ts_l3_i_config_write_output_t *output, ts_l3_i_config_write_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_i_config_write(ts_l3_i_config_write_output_t *output, ts_l3_i_config_write_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** I_Config_Read ********************************
  * Command to read a single CO from I-Config.
@@ -254,7 +254,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_i_config_read_input_t;
 
-ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i_config_read_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_i_config_read(ts_l3_i_config_read_output_t *output, ts_l3_i_config_read_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* R_Mem_Data_Write ******************************
  * Command to write general purpose data in a slot from the User Data partition in R-Memory.
@@ -283,7 +283,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_r_mem_data_write_input_t;
 
-ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, ts_l3_r_mem_data_write_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_r_mem_data_write(ts_l3_r_mem_data_write_output_t *output, ts_l3_r_mem_data_write_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* R_Mem_Data_Read *******************************
  * Command to read the general purpose data from a slot of the User Data partition in R-Memory.
@@ -312,7 +312,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_r_mem_data_read_input_t;
 
-ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_l3_r_mem_data_read_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_r_mem_data_read(ts_l3_r_mem_data_read_output_t *output, ts_l3_r_mem_data_read_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* R_Mem_Data_Erase ******************************
  * Command to erase a slot from the User Data partition in R-Memory.
@@ -333,7 +333,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_r_mem_data_erase_input_t;
 
-ts_l3_result_t ts_l3_r_mem_data_erase(ts_l3_r_mem_data_erase_output_t *output, ts_l3_r_mem_data_erase_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_r_mem_data_erase(ts_l3_r_mem_data_erase_output_t *output, ts_l3_r_mem_data_erase_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* Random_Value_Get ******************************
  * Command to get random numbers generated by TRNG2.
@@ -362,7 +362,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_random_value_get_input_t;
 
-ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, ts_l3_random_value_get_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_random_value_get(ts_l3_random_value_get_output_t *output, ts_l3_random_value_get_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* ECC_Key_Generate ******************************
  * Command to generate an ECC Key and store the key in a slot from the ECC Keys partition in R-Memory.
@@ -389,7 +389,7 @@ typedef struct {
     # define TS_L3_ECC_KEY_GENERATE_CURVE_ED25519 2 // Ed25519 Curve - 32-byte long public key.
 } __attribute__((__packed__)) ts_l3_ecc_key_generate_input_t;
 
-ts_l3_result_t ts_l3_ecc_key_generate(ts_l3_ecc_key_generate_output_t *output, ts_l3_ecc_key_generate_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_ecc_key_generate(ts_l3_ecc_key_generate_output_t *output, ts_l3_ecc_key_generate_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** ECC_Key_Store ********************************
  * Command to store an ECC Key in a slot from the ECC Keys partition in R-Memory.
@@ -424,7 +424,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_ecc_key_store_input_t;
 
-ts_l3_result_t ts_l3_ecc_key_store(ts_l3_ecc_key_store_output_t *output, ts_l3_ecc_key_store_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_ecc_key_store(ts_l3_ecc_key_store_output_t *output, ts_l3_ecc_key_store_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************* ECC_Key_Read ********************************
  * Command to read the public ECC Key from a slot of the ECC Keys partition in R-Memory.
@@ -465,7 +465,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_ecc_key_read_input_t;
 
-ts_l3_result_t ts_l3_ecc_key_read(ts_l3_ecc_key_read_output_t *output, ts_l3_ecc_key_read_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_ecc_key_read(ts_l3_ecc_key_read_output_t *output, ts_l3_ecc_key_read_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** ECC_Key_Erase ********************************
  * Command to erase an ECC Key from a slot in the ECC Keys partition in R-Memory.
@@ -486,7 +486,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_ecc_key_erase_input_t;
 
-ts_l3_result_t ts_l3_ecc_key_erase(ts_l3_ecc_key_erase_output_t *output, ts_l3_ecc_key_erase_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_ecc_key_erase(ts_l3_ecc_key_erase_output_t *output, ts_l3_ecc_key_erase_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************** ECDSA_Sign *********************************
  * Command to sign a message hash with an ECDSA algorithm.
@@ -527,7 +527,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_ecdsa_sign_input_t;
 
-ts_l3_result_t ts_l3_ecdsa_sign(ts_l3_ecdsa_sign_output_t *output, ts_l3_ecdsa_sign_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_ecdsa_sign(ts_l3_ecdsa_sign_output_t *output, ts_l3_ecdsa_sign_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************** EDDSA_Sign *********************************
  * Command to sign a message with an EdDSA algorithm.
@@ -568,7 +568,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_eddsa_sign_input_t;
 
-ts_l3_result_t ts_l3_eddsa_sign(ts_l3_eddsa_sign_output_t *output, ts_l3_eddsa_sign_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_eddsa_sign(ts_l3_eddsa_sign_output_t *output, ts_l3_eddsa_sign_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************** MCounter_Init ********************************
  * Command to initialize the Monotonic Counter.
@@ -597,7 +597,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_mcounter_init_input_t;
 
-ts_l3_result_t ts_l3_mcounter_init(ts_l3_mcounter_init_output_t *output, ts_l3_mcounter_init_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_mcounter_init(ts_l3_mcounter_init_output_t *output, ts_l3_mcounter_init_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* MCounter_Update *******************************
  * Command to update the Monotonic Counter (decrement by 1).
@@ -618,7 +618,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_mcounter_update_input_t;
 
-ts_l3_result_t ts_l3_mcounter_update(ts_l3_mcounter_update_output_t *output, ts_l3_mcounter_update_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_mcounter_update(ts_l3_mcounter_update_output_t *output, ts_l3_mcounter_update_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /********************************* MCounter_Get ********************************
  * Command to get the value of the Monotonic Counter.
@@ -647,7 +647,7 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_mcounter_get_input_t;
 
-ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mcounter_get_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_mcounter_get(ts_l3_mcounter_get_output_t *output, ts_l3_mcounter_get_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 /******************************* MAC_And_Destroy *******************************
  * Command to execute the MAC-and-Destroy sequence.
@@ -684,6 +684,6 @@ typedef struct {
     */
 } __attribute__((__packed__)) ts_l3_mac_and_destroy_input_t;
 
-ts_l3_result_t ts_l3_mac_and_destroy(ts_l3_mac_and_destroy_output_t *output, ts_l3_mac_and_destroy_input_t *input, ts_l3_len_t input_len);
+ts_l3_result_t ts_l3_mac_and_destroy(ts_l3_mac_and_destroy_output_t *output, ts_l3_mac_and_destroy_input_t *input, ts_l3_len_t input_len) TS_CHECK_RETVAL;
 
 #endif // !TROPIC01_L3_API_H

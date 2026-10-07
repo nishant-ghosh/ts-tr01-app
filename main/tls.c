@@ -32,13 +32,13 @@ ts_bool tls_init(void)
     return TS_TRUE;
 }
 
-ts_bool _spect_task(void)
+static TS_CHECK_RETVAL ts_bool _spect_task(void)
 {
     spect_exec_cmd();
     return (spect_wait_done());
 }
 
-static ts_bool _spect_x25519_process(u8 op, u8 *dest, u8 dest_len, u8 *src, u8 src_len)
+static TS_CHECK_RETVAL ts_bool _spect_x25519_process(u8 op, u8 *dest, u8 dest_len, u8 *src, u8 src_len)
 {
     spect_op_init(op, src_len);
 
@@ -84,12 +84,11 @@ ts_bool tls_compute_x25519_sc_st_eh(u8 r3[SPECT_KEY_SIZE])
 
 ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 hash[SCB_HASH_SIZE])
 {
-    ts_bool result;
     spect_write_dram_in(SPECT_INP_ECDSA_SIGN_SCH, hash, SCB_HASH_SIZE);
     spect_write_dram_in(SPECT_INP_ECDSA_SIGN_SCN, (u8 *)&nonce, sizeof(nonce));
 
     puf_wakeup();
-    result = spect_cpb_op_task(SPECT_OP_ID_ECDSA_SIGN, SCB_HASH_SIZE + sizeof(nonce));
+    ts_bool result = spect_cpb_op_task(SPECT_OP_ID_ECDSA_SIGN, SCB_HASH_SIZE + sizeof(nonce));
     puf_suspend();
 
     return (result);
@@ -98,7 +97,7 @@ ts_bool tls_cpb_ecdsa_sign(u32 nonce, u8 hash[SCB_HASH_SIZE])
 
 #define CHECK(x) if ((x) != TS_TRUE) return TS_FALSE;
 
-static inline ts_bool _eddsa_set_context(u32 nonce, u8 *hash)
+static inline TS_CHECK_RETVAL ts_bool _eddsa_set_context(u32 nonce, u8 *hash)
 {
     spect_write_dram_in(SPECT_INP_EDDSA_SET_CONTEXT_SCH, hash, SCB_HASH_SIZE);
     spect_write_dram_in(SPECT_INP_EDDSA_SET_CONTEXT_SCN, (u8 *)&nonce, sizeof(nonce));
@@ -112,7 +111,6 @@ ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 
 {
     u8 *p = ciphertext;
     size_t l = ciphertext_len;
-    ts_bool result;
 
     // first 16B contains slot needed for SPECT_OP_ID_EDDSA_SET_CONTEXT
   #define DATA_OFFSET 16
@@ -123,7 +121,7 @@ ts_bool tls_cpb_eddsa_sign(u8 *ciphertext, size_t ciphertext_len, u32 nonce, u8 
 
     // Setting context and loading keys
     puf_wakeup();
-    result = _eddsa_set_context(nonce, hash);
+    ts_bool result = _eddsa_set_context(nonce, hash);
     // puf needed only for setup, its done, we can suspend it
     puf_suspend();
 

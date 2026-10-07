@@ -24,8 +24,18 @@
 
 #define _UNUSED(X) (void)X
 
+// data split to 128B blocks
+#define _X509_BLOCK_SIZE 128
+
 ts_l2_result_t ts_l2_get_info_req(ts_l2_get_info_req_output_t *output, ts_l2_get_info_req_input_t *input, ts_l2_len_t input_len)
 {
+    // both OTP reads below write a fixed number of bytes into output->object, so the buffer
+    // contract is provable at compile time - no need to spend code space on a runtime check
+    _Static_assert(sizeof(((ts_l2_get_info_req_output_t *)0)->object) >= _X509_BLOCK_SIZE,
+                   "get_info object buffer too small for an X.509 block");
+    _Static_assert(sizeof(((ts_l2_get_info_req_output_t *)0)->object) >= LAYOUT_OTP_SIZE_CHIP_ID,
+                   "get_info object buffer too small for CHIP_ID");
+
     if (input_len != sizeof(*input))
     {
         return TS_RESULT_FAILED;
@@ -34,15 +44,10 @@ ts_l2_result_t ts_l2_get_info_req(ts_l2_get_info_req_output_t *output, ts_l2_get
     {
     // X.509 chip certificate read from I-Memory (max length 512B).
     case TS_L2_GET_INFO_REQ_OBJECT_ID_X509_CERTIFICATE:
-        // data split to 128B blocks
-        #define _X509_BLOCK_SIZE 128
-       
         if (input->block_index >= (LAYOUT_OTP_SIZE_X509_CERTIFICATE / _X509_BLOCK_SIZE))
         {
             break; // out of bounds
         }
-
-        OS_ASSERT(sizeof(output->object) >= _X509_BLOCK_SIZE);
 
         // Read from OTP 0x00100 == LAYOUT_OTP_ADDR_X509_CERTIFICATE
         otp_read_data(output->object, LAYOUT_OTP_ADDR_X509_CERTIFICATE + (input->block_index << 7), _X509_BLOCK_SIZE);
@@ -51,7 +56,6 @@ ts_l2_result_t ts_l2_get_info_req(ts_l2_get_info_req_output_t *output, ts_l2_get
     // Chip ID (Chip silicon revision, unique device ID, ROM FW version, ROM FW CRC) (max length 128B)
     case TS_L2_GET_INFO_REQ_OBJECT_ID_CHIP_ID:
         // read from OTP 0x01900 == LAYOUT_OTP_ADDR_CHIP_ID
-        OS_ASSERT(sizeof(output->object) >= LAYOUT_OTP_SIZE_CHIP_ID);
         otp_read_data(output->object, LAYOUT_OTP_ADDR_CHIP_ID, LAYOUT_OTP_SIZE_CHIP_ID);
         return LAYOUT_OTP_SIZE_CHIP_ID;
 
@@ -93,7 +97,14 @@ ts_l2_result_t ts_l2_handshake_req(ts_l2_handshake_req_output_t *output, ts_l2_h
         return TS_RESULT_CODE(TS_L2_RESP_HSK_ERR);
     }
 
-    if (secchnl_handshake(input->pkey_index, input->e_hpub) != TS_TRUE)
+    ts_bool handshake_ok = secchnl_handshake(input->pkey_index, input->e_hpub);
+
+    // the handshake leaves the X25519 intermediates in the SPECT register files and
+    // e_tpub in SPECT DRAM OUT - drop them whether it succeeded or not. Everything the
+    // response needs is already copied into the secure channel context.
+    session_clear();
+
+    if (handshake_ok != TS_TRUE)
     {
         return TS_RESULT_CODE(TS_L2_RESP_HSK_ERR);
     }
@@ -108,10 +119,10 @@ ts_l2_result_t ts_l2_handshake_req(ts_l2_handshake_req_output_t *output, ts_l2_h
 
 ts_l2_result_t ts_l2_encrypted_cmd_req(ts_l2_encrypted_cmd_req_output_t *output, ts_l2_encrypted_cmd_req_input_t *input, ts_l2_len_t input_len)
 {
-    ts_l2_result_t ts_result;
     _UNUSED(output);
-    
-    if ((ts_result = cmd_l3_rx((u8 *)input, input_len)) != TS_RESULT_OK)
+
+    ts_l2_result_t ts_result = cmd_l3_rx((u8 *)input, input_len);
+    if (ts_result != TS_RESULT_OK)
     {   // any error closes secure session
         session_close();
         return ts_result;
@@ -206,7 +217,9 @@ ts_l2_result_t ts_l2_get_log_req(ts_l2_get_log_req_output_t *output,
     {
         return TS_RESULT_FAILED;
     }
-    size_t debug_size = debug_fetch(output->log_msg, TS_L2_MAX_LEN_DATA);
+    // bound by the destination itself, not by the protocol maximum - log_msg comes from the
+    // generated API header, so the two constants are independent definitions
+    size_t debug_size = debug_fetch(output->log_msg, sizeof(output->log_msg));
     return (ts_l2_result_t)debug_size;
 }
 

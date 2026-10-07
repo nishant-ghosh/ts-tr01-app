@@ -20,12 +20,16 @@ typedef size_t pairing_key_slot_t;
 /**
  * @brief Get the current state of a pairing key slot.
  *
- * Checks whether a given slot is empty, valid, or invalidated.
+ * Checks whether a given slot is empty, holds a valid key, or was invalidated. An out of
+ * range @p slot is reported through the return value, no OTP access is performed for it.
  *
  * @param[in] slot Slot index to check.
- * @return Status code of the slot (see TS_L3_RESULT_PAIRING_KEY_* ).
+ * @retval TS_L3_RESULT_OK The slot holds a valid pairing key.
+ * @retval TS_L3_RESULT_SLOT_EMPTY The slot has not been written yet.
+ * @retval TS_L3_RESULT_SLOT_INVALID The slot content is invalidated or unrecognized.
+ * @retval TS_L3_RESULT_INVALID_PARAMETER @p slot is out of range.
  */
-u8 pairing_key_state(pairing_key_slot_t slot);
+u8 pairing_key_state(pairing_key_slot_t slot) TS_CHECK_RETVAL;
 
 
 /**
@@ -51,7 +55,7 @@ void pairing_key_read(u8 *dest, pairing_key_slot_t slot);
  * @param[in] key Pointer to the key data to be written.
  * @return `TS_TRUE` if the write verification succeeds, `TS_FALSE` otherwise.
  */
-ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key);
+ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key) TS_CHECK_RETVAL;
 
 /**
  * @brief Invalidate a pairing key slot.
@@ -62,7 +66,7 @@ ts_bool pairing_key_write(pairing_key_slot_t slot, u8 *key);
  * @param[in] slot Slot index to invalidate.
  * @return `TS_TRUE` if the invalidation succeeds, `TS_FALSE` otherwise.
  */
-ts_bool pairing_key_invalidate(pairing_key_slot_t slot);
+ts_bool pairing_key_invalidate(pairing_key_slot_t slot) TS_CHECK_RETVAL;
 
 
 #endif // ! PAIRING_KEY_H

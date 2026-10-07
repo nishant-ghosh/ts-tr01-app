@@ -16,7 +16,7 @@ u32 cfg_read_word(u32 cfg_addr)
     return (shm_read(SHM_OFFSET_CONFIGURATION + cfg_addr));
 }
 
-static ts_bool _cfg_get_bit(u32 cfg_addr, u32 cfg_item)
+static TS_CHECK_RETVAL ts_bool _cfg_get_bit(u32 cfg_addr, u32 cfg_item)
 {
     u32 cfg = cfg_read_word(cfg_addr);
 

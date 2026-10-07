@@ -1,12 +1,31 @@
 variables:
     GIT_SUBMODULE_STRATEGY: recursive
     GIT_STRATEGY: clone
+    GIT_DEPTH: 0
 
 stages:
+    - test
     - build_doc
     - build
     - test
     - publish
+
+
+###################################################################################################
+# Unit tests (Ceedling/CMock)
+# Compiled and run on the host (no RISC-V toolchain required).
+###################################################################################################
+unit_tests:
+  stage: test
+  tags:
+    - shell
+  script:
+    - |
+      source setup_env
+      cd tests
+      ceedling clobber  # deletes old data
+      ceedling test:all
+
 
 ###################################################################################################
 # Build documentation
@@ -43,18 +62,14 @@ fw_build:
 ###################################################################################################
 # Static analysis (CodeChecker)
 #
-# `CodeChecker check` exits 2 when any finding is reported. We swallow
-# that with `|| true` so the export steps always run; `CodeChecker
-# parse -e html` is the gate — it exits 2 on findings, which fails the
-# job and (since allow_failure is not set) the pipeline.
+# `CodeChecker check` exits 2 when any finding is reported. The wrapper's
+# `--gen-reports` mode exports both reports, then returns that status as the
+# job result so findings remain the quality gate.
 #
-# `parse -e codeclimate` produces a Code Climate JSON consumed by
-# GitLab's `reports.codequality` artifact, which surfaces findings
-# inline on the MR diff. It is run *before* the html gate with `|| true`
-# so its exit code does not race the gate; the JSON file is written
-# before parse exits regardless of finding count, and `when: always`
-# uploads both artifacts on failed runs so reviewers can inspect
-# findings from the MR page.
+# The Code Climate JSON is consumed by GitLab's `reports.codequality`
+# artifact, which surfaces findings inline on the MR diff. `when: always`
+# uploads both artifacts on failed runs so reviewers can inspect findings
+# from the MR page.
 #
 # No `only:`/`rules:` here on purpose — the job runs in the normal branch
 # pipeline alongside fw_build. Scoping it to `merge_requests` makes GitLab
@@ -68,13 +83,7 @@ static_analysis:
         - shell
     script:
         - source ./setup_env
-        - CodeChecker check
-            -b "./scripts/codechecker/codechecker_build.sh"
-            --config ./scripts/codechecker/codechecker_config.yml
-            || true
-        - CodeChecker parse -e codeclimate ./.codechecker/reports -o ./.codechecker/reports.json
-            --trim-path-prefix "$CI_PROJECT_DIR/" || true
-        - CodeChecker parse -e html ./.codechecker/reports -o ./.codechecker/reports_html
+        - ./scripts/codechecker/codechecker_run.sh --gen-reports
     artifacts:
         when: always
         paths:
